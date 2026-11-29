@@ -98,6 +98,15 @@ function wire() {
   $("#templateUrl").addEventListener("keydown", e => { if (e.key === "Enter") saveTemplate(); });
   $("#copyCopyUrl").addEventListener("click", e => $("#copyUrl").value && copy(e.currentTarget, $("#copyUrl").value));
   $("#copyServer").addEventListener("click", e => copy(e.currentTarget, state.serverUrl));
+  $("#refreshIngest").addEventListener("click", async () => {
+    try { const d = await api("/api/settings"); renderIngest(d.lastIngest); await loadAccounts(); } catch (err) { toast(err.message); }
+  });
+  $("#checkShare").addEventListener("click", async e => {
+    const b = e.currentTarget; b.disabled = true; b.textContent = "Checking…";
+    try { const d = await api("/api/settings?check=1"); state.templateStatus = d.templateStatus; renderSteps(); if (d.templateStatus === "shared") toast("Shared correctly. Students can copy it now."); }
+    catch (err) { toast(err.message); }
+    b.disabled = false; b.textContent = "Check again";
+  });
 
   // settings
   $("#keepDays").addEventListener("change", async e => {
@@ -197,7 +206,7 @@ function row(a) {
   const s = statusOf(a);
   const status = h("span", "st-status " + s,
     s === "waiting" ? "Waiting to connect"
-      : `${s === "stale" ? "No sync for" : "Synced"} ${ago(a.last_sync)}${s === "stale" ? "" : " ago"}${a.mail_count ? ` · ${a.mail_count} mail${a.mail_count === 1 ? "" : "s"}` : ""}`);
+      : `${s === "stale" ? "No sync for" : "Synced"} ${ago(a.last_sync)}${s === "stale" ? "" : " ago"} · ${a.mail_count ? `${a.mail_count} mail${a.mail_count === 1 ? "" : "s"}` : `no mail in the last ${state.settings?.keepDays || 10} days`}`);
   const edit = h("button", "btn", state.editing === a.email ? "Close" : "Edit");
   edit.onclick = () => { state.editing = state.editing === a.email ? null : a.email; renderList(); };
   right.append(status, edit);
@@ -279,8 +288,10 @@ function splitCsv(line) {
 
 // ---------- connect + settings ----------
 async function loadSettings() {
-  const d = await api("/api/settings");
+  const d = await api("/api/settings?check=1");
   state.settings = d.settings;
+  state.templateStatus = d.templateStatus;
+  renderIngest(d.lastIngest);
   state.ingestToken = d.ingestToken;
   state.serverUrl = d.serverUrl;
   $("#serverUrl").textContent = d.serverUrl;
@@ -291,11 +302,39 @@ async function loadSettings() {
   renderSteps();
 }
 
+function renderIngest(li) {
+  if (!li) {
+    $("#ingestTitle").textContent = "No student has reached this server yet";
+    $("#ingestDetail").textContent = "After you connect a student, click Refresh. If it still says this, open the student’s copy › Extensions › Apps Script and check it’s the latest connector script (see step 1).";
+    return;
+  }
+  $("#ingestTitle").textContent = `${li.account}, ${ago(li.at)} ago`;
+  const parts = [];
+  parts.push(li.received ? `${li.received} mail${li.received === 1 ? "" : "s"} received` : "Check-in, no new mail");
+  if (li.stored) parts.push(`${li.stored} saved`);
+  if (li.skipped) parts.push(`${li.skipped} older than ${state.settings?.keepDays || 10} days skipped`);
+  $("#ingestDetail").textContent = parts.join(" · ");
+}
+
 function renderSteps() {
   const id = ((state.settings?.templateUrl || "").match(/\/d\/([\w-]+)/) || [])[1];
-  $("#step1").classList.toggle("done", !!id);
-  $("#step2").classList.toggle("locked", !id);
-  $("#copyUrl").value = id ? `https://docs.google.com/spreadsheets/d/${id}/copy` : "";
+  const st = id ? state.templateStatus : "none";
+  // "unknown" = Google couldn't be asked; don't block in that case.
+  const usable = !!id && st !== "private" && st !== "missing";
+  $("#step1").classList.toggle("done", usable && st === "shared");
+  $("#step2").classList.toggle("locked", !usable);
+  $("#copyUrl").value = usable ? `https://docs.google.com/spreadsheets/d/${id}/copy` : "";
+  $("#copyUrl").placeholder = !id ? "Finish step 1 to get the link" : "Share the sheet in step 1 to get the link";
+  const warn = $("#shareWarn");
+  warn.hidden = !(st === "private" || st === "missing");
+  if (st === "missing") {
+    $("#shareWarnTitle").textContent = "That sheet doesn’t exist";
+    $("#shareWarnText").textContent = "Google can’t find a sheet at that link. It may have been deleted. Copy the link again from the sheet’s Share button and paste it above.";
+  } else {
+    $("#shareWarnTitle").textContent = "This sheet isn’t shared yet";
+    $("#shareWarnText").textContent = "Students can’t copy it, so they’ll see “You need access”. In your own account, open the sheet and:";
+  }
+  warn.querySelector("ol").hidden = st === "missing";
 }
 
 async function copyConnector(e) {
@@ -311,13 +350,17 @@ async function saveTemplate() {
   try {
     await saveSettings({ templateUrl: $("#templateUrl").value.trim() });
     $("#templateUrl").value = state.settings.templateUrl;
-    hint("templateHint", "Saved. Use the link in step 2 for each student.");
+    const st = state.templateStatus;
+    if (st === "shared") hint("templateHint", "Saved and shared correctly. Use the link in step 2 for each student.");
+    else if (st === "private" || st === "missing") hint("templateHint", "Saved, but students can’t use it yet. See below.", true);
+    else hint("templateHint", "Saved. Couldn’t confirm the sharing setting with Google; make sure it’s “Anyone with the link”.");
   } catch (err) { hint("templateHint", err.message, true); }
 }
 
 async function saveSettings(patch) {
   const d = await api("/api/settings", { method: "POST", body: patch });
   state.settings = d.settings;
+  if ("templateStatus" in d) state.templateStatus = d.templateStatus;
   $("#keepDays").value = d.settings.keepDays;
   renderSteps();
 }

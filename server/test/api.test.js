@@ -66,7 +66,7 @@ assert.ok(INGEST.length > 20); assert.equal(r.json.settings.keepDays, 10);
 ok("settings: ingest token created, keep 10 days by default");
 
 // ---- connector (real connector.gs, Google faked, HTTP via curl) ----
-function student(email, mails) {
+function student(email, mails, serverUrl = BASE) {
   const props = {}; const triggers = [];
   const sheet = { getRange: () => ({ setValues() {}, setValue() { return this; }, getValue: () => "x", setFontSize() { return this; }, setFontWeight() { return this; } }) };
   const ctx = {
@@ -92,7 +92,7 @@ function student(email, mails) {
   };
   vm.createContext(ctx);
   const src = fs.readFileSync(path.join(root, "public/connector.gs"), "utf8")
-    .replace("__SERVER_URL__", BASE).replace("__INGEST_TOKEN__", INGEST);
+    .replace("__SERVER_URL__", serverUrl).replace("__INGEST_TOKEN__", INGEST);
   vm.runInContext(src, ctx);
   return { ctx, mails, triggers };
 }
@@ -116,6 +116,35 @@ assert.equal(rahul.ctx.sync().sent, 0);
 ok("re-running the connector sends no duplicates");
 assert.equal((await api("/api/ingest", { method: "POST", body: { token: "wrong", account: "x@y.com", items: [] } })).status, 401);
 ok("server refuses connectors with the wrong token");
+
+// The connector reports what the server did, and names the server.
+assert.equal(res.stored, 3); assert.equal(res.skipped, 1); assert.equal(res.keepDays, 10);
+ok("connector learns 3 saved, 1 skipped as older than 10 days");
+
+// A student whose mail is all older than the keep window still shows up.
+const oldie = student("oldie@gmail.com", [
+  { id: "18fc01", date: now - 15 * D, from: "x <x@uni.it>", subject: "Your offer letter", body: "offer letter" },
+  { id: "18fc02", date: now - 25 * D, from: "y <y@uni.it>", subject: "Welcome", body: "hello" },
+]);
+res = oldie.ctx.sync();
+assert.equal(res.ok, true); assert.equal(res.stored, 0); assert.equal(res.skipped, 2);
+const li = (await api("/api/settings", { token: T })).json.lastIngest;
+assert.equal(li.account, "oldie@gmail.com"); assert.equal(li.skipped, 2);
+const oldAcc = (await api("/api/accounts", { token: T })).json.accounts.find(a => a.email === "oldie@gmail.com");
+assert.ok(oldAcc && oldAcc.mail_count === 0 && oldAcc.last_sync);
+ok("student with only old mail is listed (0 mails) and the dashboard sees the contact");
+await api("/api/accounts", { method: "POST", token: T, body: { action: "remove", email: "oldie@gmail.com" } });
+
+// A connector pointed at something that isn't a relaybot. server (like the old
+// Google Sheet hub, which also answers {"ok":true}) must not report success.
+const FAKE_PORT = PORT + 50;
+const fake = spawn(process.execPath, ["-e", `require("http").createServer((q,r)=>{r.setHeader("Content-Type","application/json");r.end('{"ok":true,"stored":9}')}).listen(${FAKE_PORT},()=>console.log("up"))`], { stdio: ["ignore", "pipe", "inherit"] });
+await new Promise(r => fake.stdout.once("data", r));
+const lost = student("lost@gmail.com", [{ id: "18fd01", date: now - H, from: "a <a@b.it>", subject: "Hi", body: "hi" }], `http://localhost:${FAKE_PORT}`);
+res = lost.ctx.sync();
+fake.kill();
+assert.equal(res.ok, false); assert.match(res.error, /not a relaybot\. server/);
+ok("connector pointed at a non-relaybot. address reports an error, not ‘sent’");
 
 // ---- sync ----
 await sleep(3200);
