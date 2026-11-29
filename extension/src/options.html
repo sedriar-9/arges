@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>relaybot. Settings</title>
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="options.css" />
+</head>
+<body>
+  <header class="bar">
+    <div class="bar-in">
+      <div class="brand">
+        <img src="../assets/icon48.png" alt="" />
+        <span class="wordmark">relaybot<span class="dot">.</span></span>
+      </div>
+      <button class="btn" id="openPanel">Open inbox</button>
+    </div>
+  </header>
+
+  <main class="page">
+    <h1>Settings</h1>
+    <p class="lede">Everything here is stored only in this browser.</p>
+
+    <!-- Students -->
+    <section>
+      <div class="sec-h">
+        <h2>Students</h2>
+        <span class="meta" id="rosterCount"></span>
+      </div>
+      <p class="desc">One student per line as <code>email, name, country</code>. You can paste straight from a spreadsheet. Accounts that aren’t listed still appear, labelled by their email.</p>
+      <div class="group">
+        <textarea id="rosterText" class="input mono bare" rows="9" spellcheck="false" placeholder="rahul.sharma@gmail.com, Rahul Sharma, Italy
+aditi.rao@gmail.com, Aditi Rao, UK
+kenji.w@gmail.com, Kenji Watanabe, Japan"></textarea>
+        <div class="group-foot">
+          <span class="hint" id="rosterHint">UK, Italy, Malta, Europe or any EU country, USA, Canada, Australia, New Zealand, Malaysia, South Korea, Japan</span>
+          <div class="actions">
+            <label class="btn quiet">Import CSV<input type="file" id="rosterFile" accept=".csv,text/csv,text/plain" hidden /></label>
+            <button class="btn solid" id="saveRoster">Save</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Checking -->
+    <section>
+      <div class="sec-h"><h2>Checking</h2></div>
+      <div class="group">
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Check every</div>
+            <div class="item-desc">Longer intervals are gentler on Google. Minimum 10 minutes.</div>
+          </div>
+          <div class="item-ctl"><input type="number" id="interval" class="input num" min="10" max="360" step="5" /><span class="unit">min</span></div>
+        </div>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Look for new accounts</div>
+            <div class="item-desc">How many slots past your last account to check for newly signed-in students.</div>
+          </div>
+          <div class="item-ctl"><input type="number" id="probe" class="input num" min="5" max="120" step="5" /><span class="unit">slots</span></div>
+        </div>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Pause between accounts</div>
+            <div class="item-desc">A random wait in this range, so requests look natural.</div>
+          </div>
+          <div class="item-ctl">
+            <input type="number" id="delayMin" class="input num" min="200" max="5000" step="100" />
+            <span class="unit">to</span>
+            <input type="number" id="delayMax" class="input num" min="300" max="8000" step="100" />
+            <span class="unit">ms</span>
+          </div>
+        </div>
+        <label class="item">
+          <div class="item-text">
+            <div class="item-title">Notify me about high-priority mail</div>
+            <div class="item-desc">A desktop notification when an offer, visa decision or refund arrives.</div>
+          </div>
+          <input type="checkbox" class="switch" id="notify" />
+        </label>
+        <label class="item">
+          <div class="item-text">
+            <div class="item-title">Keep all mail</div>
+            <div class="item-desc">Also store mail that wasn’t flagged, so it shows under All and in search.</div>
+          </div>
+          <input type="checkbox" class="switch" id="showAll" />
+        </label>
+        <label class="item">
+          <div class="item-text">
+            <div class="item-title">Load full message text</div>
+            <div class="item-desc">When you open a mail, fetch the whole email instead of just the preview.</div>
+          </div>
+          <input type="checkbox" class="switch" id="fetchBodies" />
+        </label>
+      </div>
+    </section>
+
+    <!-- Trusted senders -->
+    <section>
+      <div class="sec-h"><h2>Trusted senders</h2></div>
+      <p class="desc">Mail from these domains always counts as important. One per line.</p>
+      <div class="group">
+        <textarea id="domainsText" class="input mono bare" rows="6" spellcheck="false"></textarea>
+        <div class="group-foot">
+          <span class="hint" id="domainsHint"></span>
+          <div class="actions"><button class="btn solid" id="saveDomains">Save</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Keywords -->
+    <section>
+      <div class="sec-h"><h2>Extra keywords</h2></div>
+      <p class="desc">relaybot. already recognises offer letters, CAS, I-20, CoE, PAL, CIMEA, visa decisions, refunds and more. Add your own as <code>phrase | weight | label | country</code>. A weight of 7 or more marks mail as High.</p>
+      <div class="group">
+        <textarea id="rulesText" class="input mono bare" rows="5" spellcheck="false" placeholder="scholarship awarded | 7 | Scholarship
+tuition instalment | 5 | Fee instalment
+golden visa | 6 | Residency | europe"></textarea>
+        <div class="group-foot">
+          <span class="hint" id="rulesHint"></span>
+          <div class="actions"><button class="btn solid" id="saveRules">Save</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Data -->
+    <section>
+      <div class="sec-h"><h2>Data</h2></div>
+      <div class="group">
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Export</div>
+            <div class="item-desc">A full backup, or a spreadsheet of every mail relaybot. has seen.</div>
+          </div>
+          <div class="item-ctl"><button class="btn" id="exportBtn">Backup</button><button class="btn" id="exportCsv">CSV</button></div>
+        </div>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Clear checked mail</div>
+            <div class="item-desc">Removes stored mail. Students and settings stay.</div>
+          </div>
+          <div class="item-ctl"><button class="btn danger" id="clearItems">Clear</button></div>
+        </div>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Reset relaybot.</div>
+            <div class="item-desc">Removes everything, including your student list.</div>
+          </div>
+          <div class="item-ctl"><button class="btn danger" id="clearAll">Reset</button></div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="credit-line">relaybot<span class="dot">.</span> made by <a class="credit" href="https://argesbd.com" target="_blank" rel="noopener">Arges</a></footer>
+  </main>
+
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="options.js"></script>
+</body>
+</html>
