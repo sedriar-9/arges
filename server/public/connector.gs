@@ -35,9 +35,9 @@ function connect() {
   var res = sync();
   var me = me_();
   var msg = res.ok
-    ? 'Connected ' + me + '.\n\nSent ' + res.sent + ' mails from the last ' + BACKFILL_DAYS +
-      ' days. New mail now syncs every ' + EVERY_MINUTES + ' minutes, even when Chrome is closed.\n\nYou can close this tab.'
-    : 'Connected, but the relaybot. server could not be reached yet (' + res.error + '). It will retry every ' +
+    ? 'Connected ' + me + ' to ' + host_() + '.\n\n' + summary_(res) +
+      '\n\nNew mail now syncs every ' + EVERY_MINUTES + ' minutes, even when Chrome is closed. You can close this tab.'
+    : 'Connected, but the relaybot. server at ' + host_() + ' could not be reached yet (' + res.error + '). It will retry every ' +
       EVERY_MINUTES + ' minutes.';
   status_(res.ok ? 'Connected' : 'Connected, server not reachable yet', me);
   SpreadsheetApp.getUi().alert('relaybot.', msg, SpreadsheetApp.getUi().ButtonSet.OK);
@@ -46,7 +46,7 @@ function connect() {
 function syncNow() {
   var res = sync();
   status_(res.ok ? 'Connected' : 'Last sync failed: ' + res.error, me_());
-  SpreadsheetApp.getUi().alert('relaybot.', res.ok ? 'Sent ' + res.sent + ' new mails.' : 'Sync failed: ' + res.error,
+  SpreadsheetApp.getUi().alert('relaybot.', res.ok ? summary_(res) : 'Sync failed: ' + res.error,
     SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
@@ -77,13 +77,14 @@ function sync() {
     items.sort(function (a, b) { return a.date - b.date; });
 
     var lastBeat = Number(props.getProperty('beat')) || 0;
-    if (!items.length && Date.now() - lastBeat < HEARTBEAT_MS) return { ok: true, sent: 0 };
+    if (!items.length && Date.now() - lastBeat < HEARTBEAT_MS) return { ok: true, sent: 0, stored: 0, skipped: 0 };
 
     var batches = items.length ? chunk_(items, 20) : [[]];
-    var sent = 0;
+    var sent = 0, stored = 0, skipped = 0, keepDays = 0;
     for (var i = 0; i < batches.length; i++) {
       var r = post_(me, batches[i]);
       if (!r.ok) { save_(props, since, seenList); return { ok: false, sent: sent, error: r.error }; }
+      stored += r.stored || 0; skipped += r.skipped || 0; keepDays = r.keepDays || keepDays;
       batches[i].forEach(function (m) {
         seenList.push(m.id);
         if (m.date > since) since = m.date;
@@ -92,7 +93,7 @@ function sync() {
     }
     props.setProperty('beat', String(Date.now()));
     save_(props, since, seenList);
-    return { ok: true, sent: sent };
+    return { ok: true, sent: sent, stored: stored, skipped: skipped, keepDays: keepDays };
   } catch (err) {
     return { ok: false, sent: 0, error: String(err && err.message || err) };
   } finally {
@@ -134,8 +135,11 @@ function post_(me, items) {
     });
     var code = res.getResponseCode();
     if (code !== 200) return { ok: false, error: 'server replied ' + code };
-    var body = JSON.parse(res.getContentText());
-    return body.ok ? { ok: true } : { ok: false, error: body.error || 'server error' };
+    var body;
+    try { body = JSON.parse(res.getContentText()); } catch (e) { return { ok: false, error: 'that address is not a relaybot. server' }; }
+    // Only a relaybot. server answers with service "relaybot.".
+    if (body.ok && body.service !== 'relaybot.') return { ok: false, error: 'that address is not a relaybot. server. Copy the connector script again from your relaybot. dashboard' };
+    return body.ok ? { ok: true, stored: body.stored || 0, skipped: body.skipped || 0, keepDays: body.keepDays || 0 } : { ok: false, error: body.error || 'server error' };
   } catch (err) {
     return { ok: false, error: String(err && err.message || err) };
   }
@@ -169,12 +173,23 @@ function removeTriggers_() {
 function status_(state, me) {
   try {
     var sh = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
-    sh.getRange('A5:B7').setValues([
+    sh.getRange('A5:B8').setValues([
       ['Status', state],
       ['Account', me],
+      ['Server', host_()],
       ['Updated', new Date()]
     ]);
   } catch (e) {}
+}
+
+function host_() { return String(SERVER_URL).replace(/^https?:\/\//, '').split('/')[0]; }
+
+function summary_(res) {
+  if (!res.sent) return 'No new mail to send right now.';
+  var s = res.stored + ' new mail' + (res.stored === 1 ? '' : 's') + ' saved on the server.';
+  if (res.skipped) s += ' ' + res.skipped + ' older than ' + (res.keepDays || 10) + ' days skipped (the server only keeps the last ' + (res.keepDays || 10) + ' days).';
+  if (res.sent > res.stored + res.skipped) s += ' ' + (res.sent - res.stored - res.skipped) + ' were already there.';
+  return s;
 }
 
 function me_() { return String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); }

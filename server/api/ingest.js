@@ -1,7 +1,7 @@
 // Student connectors (Google Apps Script) send new mail here every 15 minutes.
 // POST { token, account, items: [{ id, threadId, date, from, to, subject, snippet, body, unread, spam }] }
 import { handle, allow, body, str, isEmail, HttpError } from "../lib/http.js";
-import { q, getKv, getSettings } from "../lib/db.js";
+import { q, getKv, setKv, getSettings } from "../lib/db.js";
 import { safeEqual } from "../lib/auth.js";
 import { classifyMail, rulesFrom, splitAddress, nameFromTo, DAY } from "../lib/mail.js";
 
@@ -20,8 +20,9 @@ export default handle(async req => {
   const now = Date.now();
   const settings = await getSettings();
   const cutoff = now - settings.keepDays * DAY;
-  const items = (Array.isArray(b.items) ? b.items : []).slice(0, 100)
-    .filter(m => m && m.id && Number(m.date) >= cutoff);
+  const sent = (Array.isArray(b.items) ? b.items : []).slice(0, 100).filter(m => m && m.id);
+  const items = sent.filter(m => Number(m.date) >= cutoff);
+  const skipped = sent.length - items.length; // older than the keep window
 
   const [acc] = await q(
     `INSERT INTO accounts (email, created, updated, last_sync) VALUES ($1, $2, $2, $2)
@@ -63,5 +64,8 @@ export default handle(async req => {
   // Now and then, drop mail older than the keep window.
   if (Math.random() < 0.05) await q("DELETE FROM mail WHERE ts < $1", [cutoff]);
 
-  return { stored, enabled: acc.enabled };
+  // Shown on the dashboard's Connect page, so you can see connectors reaching this server.
+  await setKv("lastIngest", { account, at: now, received: sent.length, stored, skipped });
+
+  return { service: "relaybot.", stored, skipped, keepDays: settings.keepDays, enabled: acc.enabled };
 });

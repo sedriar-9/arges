@@ -18,6 +18,7 @@ export default handle(async req => {
       settings,
       ingestToken: await getKv("ingestToken"),
       serverUrl: `${proto}://${host}`,
+      lastIngest: (await getKv("lastIngest")) || null,
       ...(req.query.check ? { templateStatus: await templateStatus(settings.templateUrl) } : {}),
     };
   }
