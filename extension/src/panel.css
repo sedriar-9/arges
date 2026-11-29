@@ -121,6 +121,7 @@ body.full .reader > * { max-width: 760px; width: 100%; margin-inline: auto; }
 }
 .foot .dot { color: var(--accent); }
 #ftMeta { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#ftMeta.warn { color: var(--clay); }
 
 /* reader */
 .reader {
