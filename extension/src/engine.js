@@ -293,10 +293,26 @@ const TLD_COUNTRY = {
 // mail: { subject, snippet, fromEmail, body? }
 // opts: { rules, trustedDomains, rosterCountry }  (all optional)
 // returns { flagged, priority: 'high'|'medium'|'normal', reasons:[], score, country, finance:bool }
+// Rules are matched as whole words/phrases, so "CAS" doesn't fire on "case"
+// and "LOA" doesn't fire on "download". Compiled once per rules array.
+const compiled = new WeakMap();
+function compile(rules) {
+  let c = compiled.get(rules);
+  if (!c) {
+    c = rules.filter(r => r && r.phrase).map(r => ({
+      ...r,
+      re: new RegExp(`(?<![\\p{L}\\p{N}])${r.phrase.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s+")}(?![\\p{L}\\p{N}])`, "u"),
+    }));
+    compiled.set(rules, c);
+  }
+  return c;
+}
+const FINANCE_PHRASES = new Set(FINANCE.map(f => f.phrase));
+
 export function classify(mail, opts = {}) {
-  const rules = opts.rules || DEFAULT_RULES;
+  const rules = compile(opts.rules || DEFAULT_RULES);
   const trusted = opts.trustedDomains || DEFAULT_TRUSTED_DOMAINS;
-  const hay = `${mail.subject || ""}  ${mail.snippet || ""}  ${mail.body || ""}`.toLowerCase();
+  const hay = `${mail.subject || ""}\n${mail.snippet || ""}\n${(mail.body || "").slice(0, 6000)}`.toLowerCase();
   const from = (mail.fromEmail || "").toLowerCase();
 
   let score = 0;
@@ -306,23 +322,20 @@ export function classify(mail, opts = {}) {
   let finance = false;
 
   for (const rule of rules) {
-    if (!rule.phrase) continue;
-    if (hay.includes(rule.phrase)) {
-      score += rule.weight;
-      if (!seen.has(rule.reason)) { reasons.push(rule.reason); seen.add(rule.reason); }
-      if (rule.country && !inferred) inferred = rule.country;
-      if (FINANCE.some(f => f.phrase === rule.phrase)) finance = true;
-    }
+    if (!rule.re.test(hay)) continue;
+    score += rule.weight;
+    if (!seen.has(rule.reason)) { reasons.push(rule.reason); seen.add(rule.reason); }
+    if (rule.country && !inferred) inferred = rule.country;
+    if (FINANCE_PHRASES.has(rule.phrase)) finance = true;
   }
 
-  // Trusted sender gives a small boost + reason.
-  const trustedHit = trusted.find(d => d && from.includes(d.toLowerCase()));
+  const trustedHit = trusted.find(d => d && (from.endsWith("@" + d.toLowerCase()) || from.endsWith("." + d.toLowerCase())));
   if (trustedHit) {
-    score += 3;
+    score += 4;
     if (!seen.has("Trusted sender")) reasons.push("Trusted sender");
   }
 
-  // Country: roster wins, then keyword inference, then sender TLD, then other.
+  // Country: roster wins, then keyword inference, then sender domain, then other.
   let country = normaliseCountry(opts.rosterCountry);
   if (country === "other") {
     if (inferred) country = inferred;
@@ -333,9 +346,6 @@ export function classify(mail, opts = {}) {
   }
 
   const flagged = score >= 4;
-  let priority = "normal";
-  if (score >= 7) priority = "high";
-  else if (score >= 4) priority = "medium";
-
+  const priority = score >= 7 ? "high" : score >= 4 ? "medium" : "normal";
   return { flagged, priority, reasons: reasons.slice(0, 6), score, country, finance };
 }

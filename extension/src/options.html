@@ -22,13 +22,85 @@
     <h1>Settings</h1>
     <p class="lede">Everything here is stored only in this browser.</p>
 
+    <!-- Connect -->
+    <section>
+      <div class="sec-h"><h2>Connect students</h2><span class="meta" id="connectState"></span></div>
+      <p class="desc">Each student’s Gmail sends its new mail to a private Google Sheet you own, using a free Google Apps Script. It runs on Google’s servers, so it works for students in other Chrome profiles, even when Chrome is closed. No passwords, nothing to install.</p>
+      <div class="group steps">
+        <div class="step" id="step1">
+          <div class="num">1</div>
+          <div class="step-main">
+            <div class="item-title">Create your hub <span class="once">once</span></div>
+            <ol class="howto">
+              <li>In <b>your own</b> Google account, create a new Google Sheet and name it “relaybot. hub”.</li>
+              <li>Open <b>Extensions › Apps Script</b>, delete what’s there, paste the hub script, and press Save.</li>
+              <li>Click <b>Deploy › New deployment</b>, choose <b>Web app</b>, set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then Deploy and allow access.</li>
+              <li>Copy the <b>Web app URL</b> and paste it below.</li>
+            </ol>
+            <div class="step-actions">
+              <button class="btn" id="copyHub">Copy hub script</button>
+              <a class="btn quiet" href="https://sheets.new" target="_blank" rel="noopener">New Google Sheet ↗</a>
+            </div>
+            <div class="field-row">
+              <input id="hubUrl" class="input" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false" />
+              <button class="btn solid" id="saveHub">Connect</button>
+            </div>
+            <div class="hint" id="hubHint"></div>
+          </div>
+        </div>
+        <div class="step" id="step2">
+          <div class="num">2</div>
+          <div class="step-main">
+            <div class="item-title">Create the connector sheet <span class="once">once</span></div>
+            <ol class="howto">
+              <li>In your account, create another Google Sheet named “relaybot. connector”.</li>
+              <li>Open <b>Extensions › Apps Script</b>, paste the connector script, and press Save.</li>
+              <li>Click <b>Share</b>, set General access to <b>Anyone with the link · Viewer</b>, and copy the link.</li>
+            </ol>
+            <div class="step-actions">
+              <button class="btn" id="copyConnector">Copy connector script</button>
+            </div>
+            <div class="field-row">
+              <input id="templateUrl" class="input" placeholder="https://docs.google.com/spreadsheets/d/…" spellcheck="false" />
+              <button class="btn solid" id="saveTemplate">Save</button>
+            </div>
+            <div class="hint" id="templateHint"></div>
+          </div>
+        </div>
+        <div class="step" id="step3">
+          <div class="num">3</div>
+          <div class="step-main">
+            <div class="item-title">Connect each student <span class="once">about a minute each</span></div>
+            <ol class="howto">
+              <li>Open the student’s Chrome profile and paste this link.</li>
+              <li>Click <b>Make a copy</b>. In the copy, open the <b>relaybot.</b> menu › <b>Connect this Gmail</b>.</li>
+              <li>Click <b>Continue</b> and pick the student’s account. On “Google hasn’t verified this app”, click <b>Advanced › Go to relaybot. connector</b>, then <b>Allow</b>. It’s your own script, so this is expected.</li>
+            </ol>
+            <div class="field-row">
+              <input id="copyUrl" class="input mono" readonly placeholder="Finish step 2 to get the link" />
+              <button class="btn solid" id="copyCopyUrl">Copy link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Accounts -->
+    <section>
+      <div class="sec-h"><h2>Accounts</h2><span class="meta" id="accCount"></span></div>
+      <div class="group">
+        <div class="acc-tools"><input id="accFilter" class="input" placeholder="Filter accounts" spellcheck="false" /></div>
+        <div id="accList" class="acc-list"></div>
+      </div>
+    </section>
+
     <!-- Students -->
     <section>
       <div class="sec-h">
         <h2>Students</h2>
         <span class="meta" id="rosterCount"></span>
       </div>
-      <p class="desc">One student per line as <code>email, name, country</code>. You can paste straight from a spreadsheet. Accounts that aren’t listed still appear, labelled by their email.</p>
+      <p class="desc">Names and countries for the inbox. One student per line as <code>email, name, country</code>; paste straight from a spreadsheet. Accounts that aren’t listed still appear, labelled by their email.</p>
       <div class="group">
         <textarea id="rosterText" class="input mono bare" rows="9" spellcheck="false" placeholder="rahul.sharma@gmail.com, Rahul Sharma, Italy
 aditi.rao@gmail.com, Aditi Rao, UK
@@ -49,17 +121,24 @@ kenji.w@gmail.com, Kenji Watanabe, Japan"></textarea>
       <div class="group">
         <div class="item">
           <div class="item-text">
-            <div class="item-title">Check every</div>
+            <div class="item-title">Pull from the hub every</div>
+            <div class="item-desc">Students’ accounts send mail to the hub every 15 minutes on their own.</div>
+          </div>
+          <div class="item-ctl"><input type="number" id="hubMinutes" class="input num" min="2" max="60" step="1" /><span class="unit">min</span></div>
+        </div>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Check this profile’s accounts every</div>
             <div class="item-desc">Longer intervals are gentler on Google. Minimum 10 minutes.</div>
           </div>
           <div class="item-ctl"><input type="number" id="interval" class="input num" min="10" max="360" step="5" /><span class="unit">min</span></div>
         </div>
         <div class="item">
           <div class="item-text">
-            <div class="item-title">Look for new accounts</div>
-            <div class="item-desc">How many slots past your last account to check for newly signed-in students.</div>
+            <div class="item-title">Look for new sign-ins in this profile</div>
+            <div class="item-desc">How many slots past the last account to check for newly added Gmail accounts.</div>
           </div>
-          <div class="item-ctl"><input type="number" id="probe" class="input num" min="5" max="120" step="5" /><span class="unit">slots</span></div>
+          <div class="item-ctl"><input type="number" id="probe" class="input num" min="3" max="20" step="1" /><span class="unit">slots</span></div>
         </div>
         <div class="item">
           <div class="item-text">
@@ -89,10 +168,10 @@ kenji.w@gmail.com, Kenji Watanabe, Japan"></textarea>
         </label>
         <label class="item">
           <div class="item-text">
-            <div class="item-title">Load full message text</div>
-            <div class="item-desc">When you open a mail, fetch the whole email instead of just the preview.</div>
+            <div class="item-title">Also check accounts in this Chrome profile</div>
+            <div class="item-desc">Reads Gmail accounts signed in right here, without the hub. Gives a preview only.</div>
           </div>
-          <input type="checkbox" class="switch" id="fetchBodies" />
+          <input type="checkbox" class="switch" id="feedEnabled" />
         </label>
       </div>
     </section>

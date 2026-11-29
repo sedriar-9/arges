@@ -3,18 +3,24 @@ import { DEFAULT_TRUSTED_DOMAINS } from "./engine.js";
 
 export const DEFAULTS = {
   settings: {
-    intervalMinutes: 45,       // how often a full scan cycle runs
-    accountsToProbe: 40,       // how far past the last known account we probe for new logins
+    hubUrl: "",                // Web app URL of the relaybot. hub (apps-script/hub.gs)
+    readToken: "",             // token the extension uses to read the hub
+    ingestToken: "",           // token student connectors use to write to the hub
+    templateUrl: "",           // the shared connector sheet students copy
+    hubMinutes: 5,             // how often to pull new mail from the hub
+    feedEnabled: true,         // also check Gmail accounts signed into this Chrome profile
+    intervalMinutes: 45,       // how often this profile's Gmail accounts are checked
+    accountsToProbe: 10,       // how far past the last known account we look for new logins
     perAccountDelayMin: 500,   // ms, jitter floor between accounts (be gentle on Google)
     perAccountDelayMax: 1400,  // ms, jitter ceiling
     notify: true,              // desktop notifications for new High-priority mail
     showAllMail: true,         // keep non-flagged mail too (filterable), vs important-only
-    fetchBodies: true,         // best-effort full-body fetch when a mail is opened
     trustedDomains: DEFAULT_TRUSTED_DOMAINS.slice(),
     customRules: [],           // [{phrase, weight, reason, country}]
   },
   roster: {},                  // emailLower -> { name, country }
-  accounts: {},                // index(string) -> { email, status, lastSeen }
+  accounts: {},                // this profile: index(string) -> { email, status, lastSeen }
+  hubAccounts: [],             // from the hub: [{ account, lastSync, count, connected }]
   items: {},                   // id -> mail object
   meta: { lastScan: 0, scanning: false, lastError: "" },
 };
