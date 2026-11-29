@@ -30,16 +30,18 @@
         <div class="step" id="step1">
           <div class="num">1</div>
           <div class="step-main">
-            <div class="item-title">Create your hub <span class="once">once</span></div>
+            <div class="item-title">Create your hub <span class="once">once · about 5 minutes · in your own Google account</span></div>
             <ol class="howto">
-              <li>In <b>your own</b> Google account, create a new Google Sheet and name it “relaybot. hub”.</li>
-              <li>Open <b>Extensions › Apps Script</b>, delete what’s there, paste the hub script, and press Save.</li>
-              <li>Click <b>Deploy › New deployment</b>, choose <b>Web app</b>, set <b>Execute as: Me</b> and <b>Who has access: Anyone</b>, then Deploy and allow access.</li>
-              <li>Copy the <b>Web app URL</b> and paste it below.</li>
+              <li>Click <b>Copy hub script</b>, then <b>Open Apps Script</b>. A blank code editor opens in a new tab.</li>
+              <li>Click inside the editor, press <kbd>Ctrl</kbd>+<kbd>A</kbd> (Mac: <kbd>⌘</kbd>+<kbd>A</kbd>) to select the sample code, then <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste over it. Click the <b>Save</b> icon above the code.</li>
+              <li>Click the blue <b>Deploy</b> button at the top right, then <b>New deployment</b>.</li>
+              <li>Next to “Select type”, click the <b>gear icon</b> and choose <b>Web app</b>. Set <b>Execute as</b> to <b>Me</b> and <b>Who has access</b> to <b>Anyone</b>. Click <b>Deploy</b>.</li>
+              <li>Click <b>Authorize access</b> and pick your account. Google warns “Google hasn’t verified this app”: click <b>Advanced</b>, then <b>Go to … (unsafe)</b>, then <b>Allow</b>. It’s your own script, so this is safe.</li>
+              <li>Under <b>Web app</b>, click <b>Copy</b> next to the URL (it ends in <code>/exec</code>), paste it below and click <b>Connect</b>.</li>
             </ol>
             <div class="step-actions">
               <button class="btn" id="copyHub">Copy hub script</button>
-              <a class="btn quiet" href="https://sheets.new" target="_blank" rel="noopener">New Google Sheet ↗</a>
+              <a class="btn" href="https://script.new" target="_blank" rel="noopener">Open Apps Script ↗</a>
             </div>
             <div class="field-row">
               <input id="hubUrl" class="input" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false" />
@@ -51,14 +53,22 @@
         <div class="step" id="step2">
           <div class="num">2</div>
           <div class="step-main">
-            <div class="item-title">Create the connector sheet <span class="once">once</span></div>
+            <div class="item-title">Create the connector sheet <span class="once">once · about 3 minutes · in your own Google account</span></div>
             <ol class="howto">
-              <li>In your account, create another Google Sheet named “relaybot. connector”.</li>
-              <li>Open <b>Extensions › Apps Script</b>, paste the connector script, and press Save.</li>
-              <li>Click <b>Share</b>, set General access to <b>Anyone with the link · Viewer</b>, and copy the link.</li>
+              <li>Click <b>Copy connector script</b>, then <b>New Google Sheet</b>. Click “Untitled spreadsheet” at the top left and name it <b>relaybot. connector</b>.</li>
+              <li>In the <b>spreadsheet’s own menu</b> (the row of words under the sheet name), click <b>Extensions</b>, then <b>Apps Script</b>. This is not Chrome’s puzzle-piece button at the top right of the browser.
+                <div class="menu-pic" aria-hidden="true">
+                  <div class="mp-bar"><span class="more">…</span><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span><span>Tools</span><span class="on ext">Extensions<span class="mp-drop"><span>Add-ons</span><span>Macros</span><span class="on">Apps Script</span></span></span><span>Help</span></div>
+                </div>
+                <span class="tip">Don’t see that row of words? Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>) to show it.</span>
+              </li>
+              <li>A code editor opens in a new tab. Select everything (<kbd>Ctrl</kbd>+<kbd>A</kbd>), paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>), and click <b>Save</b>. Then close that tab.</li>
+              <li>Back in the spreadsheet, click the <b>Share</b> button at the top right. Under “General access” change <b>Restricted</b> to <b>Anyone with the link</b> (leave it as Viewer). Click <b>Copy link</b>, then <b>Done</b>.</li>
+              <li>Paste the link below and click <b>Save</b>.</li>
             </ol>
             <div class="step-actions">
               <button class="btn" id="copyConnector">Copy connector script</button>
+              <a class="btn" href="https://sheets.new" target="_blank" rel="noopener">New Google Sheet ↗</a>
             </div>
             <div class="field-row">
               <input id="templateUrl" class="input" placeholder="https://docs.google.com/spreadsheets/d/…" spellcheck="false" />
@@ -70,11 +80,13 @@
         <div class="step" id="step3">
           <div class="num">3</div>
           <div class="step-main">
-            <div class="item-title">Connect each student <span class="once">about a minute each</span></div>
+            <div class="item-title">Connect each student <span class="once">about a minute each · in the student’s Chrome profile</span></div>
             <ol class="howto">
-              <li>Open the student’s Chrome profile and paste this link.</li>
-              <li>Click <b>Make a copy</b>. In the copy, open the <b>relaybot.</b> menu › <b>Connect this Gmail</b>.</li>
-              <li>Click <b>Continue</b> and pick the student’s account. On “Google hasn’t verified this app”, click <b>Advanced › Go to relaybot. connector</b>, then <b>Allow</b>. It’s your own script, so this is expected.</li>
+              <li>Click <b>Copy link</b> below. Switch to the student’s Chrome profile, paste the link into the address bar and press Enter.</li>
+              <li>Google asks “Would you like to make a copy?”. Click <b>Make a copy</b>.</li>
+              <li>In the copy, wait a few seconds until <b>relaybot.</b> appears in the menu, after <b>Help</b>. Click <b>relaybot.</b> › <b>Connect this Gmail</b>.</li>
+              <li>Click <b>Continue</b> and pick the student’s account. On “Google hasn’t verified this app”, click <b>Advanced</b> › <b>Go to relaybot. connector (unsafe)</b> › <b>Allow</b>.</li>
+              <li>Click <b>relaybot.</b> › <b>Connect this Gmail</b> once more. When it says <b>Connected</b>, you’re done. Close the tab. The student appears under Accounts below.</li>
             </ol>
             <div class="field-row">
               <input id="copyUrl" class="input mono" readonly placeholder="Finish step 2 to get the link" />

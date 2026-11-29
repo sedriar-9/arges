@@ -66,10 +66,16 @@ Accounts signed into your own Chrome profile can also be read directly (preview 
 1. **Install the extension.** Open `chrome://extensions`, turn on **Developer mode**,
    click **Load unpacked** and choose the `extension/` folder. Pin relaybot.
 2. **Open Settings** (the sliders icon) and follow **Connect students**:
-   - **Step 1, once:** create the hub sheet, paste the hub script, deploy it as a web
-     app (*Execute as: Me, Who has access: Anyone*), paste the URL, click Connect.
-   - **Step 2, once:** create the connector sheet, paste the connector script, share
-     it as *Anyone with the link · Viewer*, paste its link.
+   - **Step 1, once:** click **Copy hub script** and **Open Apps Script** (opens
+     `script.new`), paste the script over the sample code and Save. Then **Deploy ›
+     New deployment ›** gear icon **› Web app**, *Execute as: Me*, *Who has access:
+     Anyone*, Deploy, allow access, and paste the Web app URL into relaybot. The hub
+     creates a "relaybot. hub data" spreadsheet in your Drive by itself.
+   - **Step 2, once:** create a Google Sheet called "relaybot. connector". In the
+     **spreadsheet's own menu bar** (File, Edit, … **Extensions**, Help — not Chrome's
+     puzzle-piece button) choose **Extensions › Apps Script**, paste the connector
+     script and Save. Share the sheet as *Anyone with the link · Viewer* and paste its
+     link into relaybot. Can't see the menu bar? Press Ctrl+Shift+F.
    - **Step 3, per student (about a minute):** in the student's Chrome profile open
      the copy link, click **Make a copy**, then **relaybot. › Connect this Gmail** and
      allow access. Google shows "Google hasn't verified this app" because it's your
