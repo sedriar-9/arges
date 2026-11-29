@@ -212,3 +212,12 @@ h1 { margin-bottom: 4px; }
   .st-edit { padding-left: 0; }
   .page-h { flex-direction: column; align-items: flex-start; }
 }
+
+/* sharing check */
+.share-warn { margin-top: 14px; padding: 14px 16px; border-radius: 10px; background: color-mix(in srgb, var(--clay) 8%, transparent); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--clay) 25%, transparent); }
+.share-warn .item-title { color: var(--clay); }
+.share-warn p { margin: 6px 0 0; font-size: 13px; color: var(--ink-2); line-height: 1.55; }
+.share-warn .howto { margin: 8px 0 10px; }
+.share-warn .btn { margin-top: 10px; }
+.step.locked .lock-note { display: block; }
+.lock-note { display: none; margin: 0 0 10px; font-size: 12.5px; color: var(--clay); }

@@ -11,12 +11,14 @@ export default handle(async req => {
   requireAuth(req);
 
   if (req.method === "GET") {
+    const settings = await getSettings();
     const host = String(req.headers["x-forwarded-host"] || req.headers.host || "");
     const proto = String(req.headers["x-forwarded-proto"] || (/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host) ? "http" : "https")).split(",")[0];
     return {
-      settings: await getSettings(),
+      settings,
       ingestToken: await getKv("ingestToken"),
       serverUrl: `${proto}://${host}`,
+      ...(req.query.check ? { templateStatus: await templateStatus(settings.templateUrl) } : {}),
     };
   }
 
@@ -43,7 +45,7 @@ export default handle(async req => {
     next.templateUrl = id ? `https://docs.google.com/spreadsheets/d/${id}/edit` : "";
   }
   await setKv("settings", next);
-  return { settings: next };
+  return { settings: next, ...(typeof b.templateUrl === "string" ? { templateStatus: await templateStatus(next.templateUrl) } : {}) };
 });
 
 async function reclassify(after) {
@@ -63,4 +65,21 @@ async function reclassify(after) {
     );
   }
   return { done: rows.length < 300, after: rows.length ? rows[rows.length - 1].id : after, checked: rows.length };
+}
+
+// Is the connector sheet shared as "Anyone with the link"? Students can only copy
+// it if it is. Google answers an anonymous request with 200 when the sheet is
+// public, 401/403 or a sign-in redirect when it's restricted, 404 when it's gone.
+async function templateStatus(url) {
+  const id = ((url || "").match(/\/d\/([\w-]+)/) || [])[1];
+  if (!id) return "none";
+  try {
+    const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/edit`, { redirect: "manual", signal: AbortSignal.timeout(8000) });
+    if (r.status === 200) return "shared";
+    if (r.status === 404) return "missing";
+    if ([401, 403].includes(r.status) || (r.status >= 300 && r.status < 400 && /accounts\.google\.com/.test(r.headers.get("location") || ""))) return "private";
+    return "unknown";
+  } catch (_) {
+    return "unknown";
+  }
 }
