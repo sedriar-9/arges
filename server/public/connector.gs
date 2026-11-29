@@ -2,13 +2,13 @@
  * relaybot. CONNECTOR
  * Lives in a copy of the relaybot. connector sheet inside each student's Google
  * account. Every 15 minutes Google runs sync(), which sends that student's new
- * mail (inbox, updates, promotions and spam) to your relaybot. hub.
+ * mail (inbox, updates, promotions and spam) to your relaybot. server.
  * It only reads mail. It never sends, deletes or changes anything.
  *
  * To connect a student: open the connector copy link in that student's Chrome
  * profile, click "Make a copy", then use the relaybot. menu > Connect this Gmail.
  */
-var HUB_URL = '__HUB_URL__';
+var SERVER_URL = '__SERVER_URL__/api/ingest';
 var INGEST_TOKEN = '__INGEST_TOKEN__';
 var EVERY_MINUTES = 15;   // Apps Script allows 1, 5, 10, 15 or 30
 var BACKFILL_DAYS = 30;   // on first connect, send the last 30 days
@@ -37,9 +37,9 @@ function connect() {
   var msg = res.ok
     ? 'Connected ' + me + '.\n\nSent ' + res.sent + ' mails from the last ' + BACKFILL_DAYS +
       ' days. New mail now syncs every ' + EVERY_MINUTES + ' minutes, even when Chrome is closed.\n\nYou can close this tab.'
-    : 'Connected, but the hub could not be reached yet (' + res.error + '). It will retry every ' +
+    : 'Connected, but the relaybot. server could not be reached yet (' + res.error + '). It will retry every ' +
       EVERY_MINUTES + ' minutes.';
-  status_(res.ok ? 'Connected' : 'Connected, hub not reachable yet', me);
+  status_(res.ok ? 'Connected' : 'Connected, server not reachable yet', me);
   SpreadsheetApp.getUi().alert('relaybot.', msg, SpreadsheetApp.getUi().ButtonSet.OK);
 }
 
@@ -128,14 +128,14 @@ function collect_(query, spam, since, me, seen, out) {
 
 function post_(me, items) {
   try {
-    var res = UrlFetchApp.fetch(HUB_URL, {
+    var res = UrlFetchApp.fetch(SERVER_URL, {
       method: 'post', contentType: 'application/json', muteHttpExceptions: true, followRedirects: true,
       payload: JSON.stringify({ token: INGEST_TOKEN, account: me, items: items })
     });
     var code = res.getResponseCode();
-    if (code !== 200) return { ok: false, error: 'hub replied ' + code };
+    if (code !== 200) return { ok: false, error: 'server replied ' + code };
     var body = JSON.parse(res.getContentText());
-    return body.ok ? { ok: true } : { ok: false, error: body.error || 'hub error' };
+    return body.ok ? { ok: true } : { ok: false, error: body.error || 'server error' };
   } catch (err) {
     return { ok: false, error: String(err && err.message || err) };
   }

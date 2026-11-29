@@ -132,3 +132,11 @@ kbd {
 .hint { display: block; }
 #hubHint.err, #templateHint.err { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: color-mix(in srgb, var(--clay) 8%, transparent); line-height: 1.5; font-size: 12.5px; }
 p.tip { margin: 10px 0 0; }
+
+/* v2: server sign-in */
+.input.wide { width: 320px; max-width: 100%; }
+.err-text { color: var(--clay) !important; }
+.item-desc.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; font-size: 12px; color: var(--ink-2); word-break: break-all; }
+.desc b { font-weight: 550; color: var(--ink); }
+.step .num { font-size: 11px; }
+@media (max-width: 560px) { .input.wide { width: 100%; } }

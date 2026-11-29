@@ -1,125 +1,151 @@
 # relaybot.
 
-**One calm inbox for all your student Gmail accounts.**
+**One calm inbox for all your students' Gmail.**
 
-relaybot. is a Chrome extension for education agents who look after many students'
-Gmail accounts, typically one Chrome profile per student. Instead of opening each
-profile and hunting for updates, every student's mail flows into one searchable
-side-panel inbox: offer letters, visa decisions, CAS/I-20/CoE, refunds, each labelled
-by student and country, with the full email text.
+relaybot. is for education agents who look after many students' Gmail accounts,
+usually one Chrome profile per student. Instead of opening each profile to look for
+updates, every student's important mail (offers, CAS / I-20 / CoE, visa decisions,
+refunds) arrives in one searchable inbox, labelled by student and country, with the
+full email text.
 
-No passwords, no API keys, no paid services. It runs on Google's own free Apps Script.
-
-_Made by [Arges](https://argesbd.com)._
+No student passwords and no paid services. _Made by [Arges](https://argesbd.com)._
 
 ---
 
-## What it does
-
-- **One inbox for every student**, across 200–300+ accounts in separate Chrome profiles.
-  It keeps working with those profiles closed.
-- **Full email text** in a clean reader, plus **Open in Gmail** and **Copy link**.
-- **Smart importance detection**: a country-aware keyword set (admissions, visa,
-  finance, rejections) matched as whole words, plus trusted sender domains. Each mail
-  is tagged High / Medium / Normal with the reasons.
-- **Country tabs** (UK, Italy, Malta, Europe, USA, Canada, Australia, New Zealand,
-  Malaysia, South Korea, Japan, Other), each row shown as `Student Name (Country)`.
-- **Search** across student, country, subject, sender and the full message.
-- **Handled** tick on every mail, **Hide handled**, read/unread, desktop notifications
-  for new high-priority mail.
-- **Spam folder checked** so misfiled university mail isn't missed.
-- **Accounts list** showing every connected student and when they last synced.
-- Side panel or full tab, light and dark.
-
-## How it works
-
-Chrome keeps every profile sealed off, so an extension in your profile can't read
-students who live in their own Chrome profiles. relaybot. gets around that with
-Google's own, free **Apps Script**:
+## The four parts
 
 ```
- student Gmail ──(connector script, every 15 min, on Google's servers)──┐
- student Gmail ──────────────────────────────────────────────────────────┤
- … 300 students ─────────────────────────────────────────────────────────┤
-                                                                         ▼
-                                               relaybot. hub (a Google Sheet you own)
-                                                                         │
-                                         relaybot. extension pulls every 5 min
-                                                                         ▼
-                                                      one inbox in your side panel
+ student Gmail ─┐  connector (Google Apps Script, runs on Google's servers
+ student Gmail ─┤             every 15 min, even with Chrome closed)
+ … 300 students ┘                     │
+                                      ▼
+                         relaybot. server  (Vercel + Postgres)
+                         • keeps every student's mail for N days
+                         • dashboard: students, on/off, names, setup
+                                      │
+                                      ▼
+                     relaybot. Chrome extension (side-panel inbox)
+                                      │  Open in Gmail
+                                      ▼
+                     profile helper → opens the mail in that student's profile
 ```
 
-- **Connector** (`extension/apps-script/connector.gs`): lives in a copy of a small
-  Google Sheet inside each student's account. Every 15 minutes it sends that student's
-  new mail (inbox, all tabs, and spam) with the full text to the hub. Read-only.
-- **Hub** (`extension/apps-script/hub.gs`): a private Google Sheet in your account,
-  published as a web app. It stores the mail and hands it to the extension. Two random
-  tokens keep it private: one lets connectors write, the other lets only your
-  extension read.
-- **Extension**: pulls from the hub, classifies each mail and shows it.
+| Part | Folder | What it does |
+| --- | --- | --- |
+| **Server** | `server/` | Stores students, mail and your read/handled ticks in Postgres. Password-protected dashboard. Deployed on Vercel. |
+| **Connector** | `server/public/connector.gs` | A small Apps Script inside each student's Google account that sends new mail (inbox, all tabs, spam) to the server. Read-only. |
+| **Extension** | `extension/` | The inbox: country tabs, search, day headings, reader, handled ticks, notifications. |
+| **Profile helper** | `extension/helper/` | Optional. Lets **Open in Gmail** open the mail in the right student's Chrome profile. |
 
-Works with Chrome closed and PCs off. No passwords, no API keys, no paid services.
-Accounts signed into your own Chrome profile can also be read directly (preview only).
+Because everything lives on the server, **updating or reinstalling the extension never
+loses anything**: sign in again and your students, mail and ticks come back.
+
+---
 
 ## Setup
 
-1. **Install the extension.** Open `chrome://extensions`, turn on **Developer mode**,
-   click **Load unpacked** and choose the `extension/` folder. Pin relaybot.
-2. **Open Settings** (the sliders icon) and follow **Connect students**:
-   - **Step 1, once:** click **Copy hub script** and **Open Apps Script** (opens
-     `script.new`), paste the script over the sample code and Save. Click **Run**
-     (it runs `checkHub`) and allow access. Then **Deploy ›
-     New deployment ›** gear icon **› Web app**, *Execute as: Me*, *Who has access:
-     Anyone* (exactly "Anyone", not "Anyone with Google account"), Deploy, and paste the
-     Web app URL (ends in `/exec`) into relaybot. If you change the code later, publish
-     it with **Deploy › Manage deployments › pencil › Version: New version**. The hub
-     creates a "relaybot. hub data" spreadsheet in your Drive by itself.
-   - **Step 2, once:** create a Google Sheet called "relaybot. connector". In the
-     **spreadsheet's own menu bar** (File, Edit, … **Extensions**, Help — not Chrome's
-     puzzle-piece button) choose **Extensions › Apps Script**, paste the connector
-     script and Save. Share the sheet as *Anyone with the link · Viewer* and paste its
-     link into relaybot. Can't see the menu bar? Press Ctrl+Shift+F.
-   - **Step 3, per student (about a minute):** in the student's Chrome profile open
-     the copy link, click **Make a copy**, then **relaybot. › Connect this Gmail** and
-     allow access. Google shows "Google hasn't verified this app" because it's your
-     own script: click **Advanced › Go to relaybot. connector**.
-3. **Add your student list** under Students as `email, name, country` (paste from a
-   spreadsheet), so the inbox shows `Rahul Sharma (Italy)`.
+### 1. Deploy the server on Vercel (once, about 10 minutes)
 
-The **Accounts** list in Settings shows every connected student, when they last
-synced, and flags any that have gone quiet.
+1. Go to [vercel.com](https://vercel.com), sign in with GitHub, and click **Add New › Project**.
+2. Import the **arges** repository. Before deploying:
+   - **Root Directory:** click *Edit* and choose **`server`**.
+   - **Framework Preset:** *Other*. Leave the build settings empty.
+   - **Environment Variables:** add **`ADMIN_PASSWORD`** with the password you want to
+     use for relaybot. (make it long; it protects all your students' mail).
+   - Click **Deploy**.
+3. Add a database: in the project open **Storage › Create Database**, choose
+   **Neon (Postgres)**, the free plan, and connect it to this project. This adds
+   `DATABASE_URL` for you.
+4. Redeploy so the database is picked up: **Deployments › ⋯ › Redeploy**.
+5. Open your project's address (for example `https://relaybot-yourname.vercel.app`)
+   and sign in with your password. The tables are created automatically.
+
+> Vercel deploys the **production** site from the repository's default branch (`main`).
+> Make sure this code is on `main` (merge the pull request), or set
+> *Settings › Git › Production Branch* to the branch you use. Preview deployments are
+> password-protected by Vercel, so student connectors can't reach them.
+
+### 2. Install the extension
+
+1. Open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and
+   choose the `extension/` folder. Pin relaybot.
+2. Open relaybot. **Settings**, enter your server address and password, click
+   **Sign in**, and allow Chrome to talk to that address.
+
+### 3. Connect your students (dashboard › Connect)
+
+- **Once:** create the connector sheet. Copy the connector script (your server address
+  and secret are already filled in), paste it into a Google Sheet's
+  **Extensions › Apps Script**, share the sheet as *Anyone with the link · Viewer*,
+  and paste its link into the dashboard.
+- **Per student, about a minute:** in the student's Chrome profile open the copy link,
+  click **Make a copy**, then **relaybot. › Connect this Gmail**, and allow access
+  (*Advanced › Go to relaybot. connector* on Google's "unverified app" screen; it's
+  your own script).
+
+Students appear on the dashboard's **Students** page as they connect. Their names are
+picked up from their mail automatically; you can also edit them or paste a list as
+`email, name, country`.
+
+### 4. Optional: the profile helper (once per computer)
+
+- **Windows:** `extension/helper/windows/install.bat` (double-click).
+- **Mac:** `extension/helper/mac/install.command` (right-click › Open).
+
+Then restart Chrome. relaybot. Settings shows whether it's installed and how many
+students it matched to a Chrome profile.
+
+---
+
+## Day to day
+
+- **Inbox:** Important / All / Finance / Unread, country tabs, search, grouped by day.
+  Shows the last 10 days by default (*dashboard › Settings › Keep mail for*).
+- **Students page:** turn any student **off** to hide their mail (turn them back on
+  any time and their mail returns), **Edit** a name or country, or **Remove** them.
+  Students who stop syncing for 2+ hours are flagged.
+- **Updating:** replace the `extension/` folder with the new version and click
+  **reload** on relaybot. in `chrome://extensions`. The extension has a fixed ID,
+  so Chrome keeps its sign-in. Server updates deploy automatically from GitHub.
+- **Password:** change `ADMIN_PASSWORD` in Vercel and redeploy. That signs out every
+  browser and extension.
 
 ## Good to know
 
-- On first connect, each student sends the last 30 days of mail. After that, new mail
-  arrives within about 15–20 minutes.
-- **Open in Gmail** opens the mail for that student's account. If that account isn't
-  signed into the profile you're using, use **Copy link** and paste it into the
-  student's profile. You rarely need to, because the full email shows in relaybot.
-- Spam-folder mail is checked too and labelled "In spam folder", capped at Medium.
-- Google's free limits are comfortably above what this needs (the connector runs a
-  few seconds every 15 minutes).
+- Each connector runs every 15 minutes, so new mail shows up within ~15–20 minutes.
+- Spam folders are checked too; spam is labelled and never marked High.
+- Google's free Apps Script limits and Neon's and Vercel's free plans are comfortably
+  above what this needs.
 
-## Project layout
+---
+
+## Development
+
+```bash
+cd server && npm install
+DATABASE_URL=postgres://user:pass@localhost/relaybot ADMIN_PASSWORD=dev node dev.js
+```
+
+Tests run the real API and the real connector script against a local Postgres
+(the test database is wiped):
+
+```bash
+cd server && TEST_DATABASE_URL=postgres://user:pass@localhost/relaybot npm test
+```
+
+### Layout
 
 ```
+server/
+  api/            login, ingest (connectors), sync + mail (extension), accounts, settings
+  lib/            db (Postgres + schema), auth (password, signed tokens), engine (keywords)
+  public/         dashboard (index.html, app.js, app.css) + connector.gs
+  test/           end-to-end API tests
+  dev.js          local server that runs api/ like Vercel does
 extension/
-  manifest.json          MV3 manifest (side panel, alarms, notifications)
-  apps-script/
-    hub.gs               the hub web app (stores mail, serves the extension)
-    connector.gs         per-student connector (sends new mail to the hub)
-  assets/                app icons, logo, bundled fonts (Inter, Source Serif 4, OFL)
-  src/
-    engine.js            country list + keyword rules + classifier (shared, pure)
-    storage.js           chrome.storage wrapper + defaults
-    background.js        service worker: hub sync, this-profile feed scan, badge, notifications
-    panel.html/.css/.js  the unified inbox + reader (side panel)
-    options.html/.css/.js settings, roster import, keyword editor, export
-    theme.css            shared design tokens (warm neutral, light + dark)
+  manifest.json   MV3, fixed extension ID
+  src/            background (sync), panel (inbox), options (sign-in, helper)
+  helper/         profile helper: windows/ (PowerShell), mac/ (Perl, also Linux)
 ```
 
-## Roadmap ideas
-
-- "Needs re-login" strip for expired accounts.
-- Daily digest and optional phone push (e.g. via Telegram).
-- Snooze / follow-up reminders per student.
+Fonts: Inter and Source Serif 4 (SIL Open Font License).

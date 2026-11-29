@@ -1,5 +1,5 @@
 // relaybot. — inbox controller
-import { COUNTRY_LABEL, COUNTRIES } from "./engine.js";
+import { COUNTRIES, COUNTRY_LABEL, COUNTRY_SHORT } from "./countries.js";
 
 const $ = s => document.querySelector(s);
 const h = (tag, cls, text) => {
@@ -8,13 +8,14 @@ const h = (tag, cls, text) => {
   if (text != null) e.textContent = text;
   return e;
 };
+const HELPER = "com.arges.relaybot";
+const DAY = 86400_000;
+const KEYS = ["items", "accounts", "settings", "meta"];
 
 const state = {
-  items: {}, accounts: {}, hubAccounts: [], roster: {}, settings: {}, meta: {},
+  items: {}, accounts: [], settings: {}, meta: {}, byEmail: {},
   scope: "important", country: "all", search: "", hideHandled: false, openId: null,
 };
-
-const KEYS = ["items", "accounts", "hubAccounts", "roster", "settings", "meta"];
 
 if (new URLSearchParams(location.search).get("full") === "1") document.body.classList.add("full");
 
@@ -22,25 +23,28 @@ init();
 
 async function init() {
   const got = await chrome.storage.local.get(KEYS);
-  for (const k of KEYS) state[k] = got[k] || (k === "hubAccounts" ? [] : {});
+  for (const k of KEYS) state[k] = got[k] || (k === "accounts" ? [] : {});
+  indexAccounts();
   wire();
   render();
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
     let dirty = false;
-    for (const k of KEYS) {
-      if (changes[k]) { state[k] = changes[k].newValue || (k === "hubAccounts" ? [] : {}); dirty = true; }
-    }
+    for (const k of KEYS) if (changes[k]) { state[k] = changes[k].newValue || (k === "accounts" ? [] : {}); dirty = true; }
+    if (changes.accounts) indexAccounts();
     if (dirty) render();
   });
   setInterval(renderFooter, 60_000);
 }
 
+function indexAccounts() {
+  state.byEmail = Object.fromEntries((state.accounts || []).map(a => [a.email, a]));
+}
+
 // ---------- wiring ----------------------------------------------------------
 function wire() {
-  $("#btnScan").addEventListener("click", scanNow);
-  $("#btnFull").addEventListener("click", () =>
-    chrome.tabs.create({ url: chrome.runtime.getURL("src/panel.html?full=1") }));
+  $("#btnScan").addEventListener("click", syncNow);
+  $("#btnFull").addEventListener("click", () => chrome.tabs.create({ url: chrome.runtime.getURL("src/panel.html?full=1") }));
   $("#btnSettings").addEventListener("click", () => chrome.runtime.openOptionsPage());
 
   const search = $("#search");
@@ -53,14 +57,12 @@ function wire() {
     search.value = ""; state.search = ""; $("#searchClear").hidden = true;
     search.focus(); renderTabs(); renderList();
   });
-
   $("#segScope").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
     state.scope = b.dataset.scope;
     for (const c of $("#segScope").children) c.classList.toggle("active", c === b);
     renderTabs(); renderList();
   });
-
   $("#hideHandled").addEventListener("click", e => {
     state.hideHandled = !state.hideHandled;
     e.currentTarget.setAttribute("aria-pressed", String(state.hideHandled));
@@ -70,26 +72,32 @@ function wire() {
   $("#readerBack").addEventListener("click", closeReader);
   $("#readerHandle").addEventListener("click", () => state.openId && toggleHandled(state.openId));
   $("#openGmail").addEventListener("click", openInGmail);
-  $("#toggleRead").addEventListener("click", () => state.openId && toggleRead(state.openId));
   $("#copyLink").addEventListener("click", copyLink);
+  $("#toggleRead").addEventListener("click", () => state.openId && toggleRead(state.openId));
 
   document.addEventListener("keydown", e => {
-    if (e.target.matches("input, textarea")) {
-      if (e.key === "Escape") e.target.blur();
-      return;
-    }
+    if (e.target.matches("input, textarea")) { if (e.key === "Escape") e.target.blur(); return; }
     if (e.key === "Escape" && state.openId) closeReader();
     else if (e.key === "/" && !state.openId) { e.preventDefault(); search.focus(); }
   });
 }
 
-async function scanNow() {
+async function syncNow() {
   $("#btnScan").classList.add("spin");
-  try { await chrome.runtime.sendMessage({ type: "scanNow" }); } catch (_) {}
-  setTimeout(renderFooter, 1500);
+  try { await chrome.runtime.sendMessage({ type: "syncNow" }); } catch (_) {}
 }
 
-// ---------- filtering -------------------------------------------------------
+// ---------- people + filtering ----------------------------------------------
+const account = m => state.byEmail[m.account] || {};
+function displayName(m) {
+  const a = account(m);
+  return a.name || a.auto_name || (m.account || "").split("@")[0] || "Unknown";
+}
+function countryOf(m) {
+  const c = account(m).country;
+  return c && c !== "other" ? c : m.country || "other";
+}
+
 function inScope(m) {
   if (state.hideHandled && m.handled) return false;
   if (state.scope === "important") return m.flagged;
@@ -99,14 +107,18 @@ function inScope(m) {
 }
 function inSearch(m) {
   if (!state.search) return true;
-  const hay = [displayName(m), COUNTRY_LABEL[countryOf(m)], m.subject, m.from, m.fromEmail,
-    m.snippet, m.body, m.accountEmail, (m.reasons || []).join(" ")].join(" ").toLowerCase();
+  const hay = [displayName(m), COUNTRY_LABEL[countryOf(m)], m.subject, m.from_name, m.from_email,
+    m.snippet, m.body, m.account, (m.reasons || []).join(" ")].join(" ").toLowerCase();
   return state.search.split(/\s+/).every(t => hay.includes(t));
 }
-const pool = () => Object.values(state.items).filter(inScope).filter(inSearch);
+function live(m) {
+  const a = state.byEmail[m.account];
+  return a && a.enabled && m.ts >= Date.now() - (state.meta.keepDays || 10) * DAY;
+}
+const pool = () => Object.values(state.items).filter(live).filter(inScope).filter(inSearch);
 const visible = () => pool()
   .filter(m => state.country === "all" || countryOf(m) === state.country)
-  .sort((a, b) => (b.ts || 0) - (a.ts || 0));
+  .sort((a, b) => b.ts - a.ts);
 
 // ---------- render ----------------------------------------------------------
 function render() { renderTabs(); renderList(); renderFooter(); }
@@ -116,7 +128,6 @@ function renderTabs() {
   const counts = {};
   for (const m of p) { const c = countryOf(m); counts[c] = (counts[c] || 0) + 1; }
   if (state.country !== "all" && !counts[state.country]) state.country = "all";
-
   const tab = (key, label, n) => {
     const b = h("button", state.country === key ? "active" : "");
     b.append(label, h("span", "n", String(n)));
@@ -125,26 +136,28 @@ function renderTabs() {
   };
   const nav = $("#tabs");
   nav.hidden = p.length === 0;
-  nav.replaceChildren(
-    tab("all", "All", p.length),
-    ...COUNTRIES.filter(c => counts[c.key]).map(c => tab(c.key, countryName(c.key), counts[c.key]))
-  );
+  nav.replaceChildren(tab("all", "All", p.length),
+    ...COUNTRIES.filter(c => counts[c.key]).map(c => tab(c.key, c.short, counts[c.key])));
 }
 
 function renderList() {
   const items = visible();
   if (!items.length) { $("#list").replaceChildren(emptyState()); return; }
   const frag = document.createDocumentFragment();
-  for (const m of items) frag.appendChild(row(m));
+  let lastDay = "";
+  for (const m of items) {
+    const day = dayLabel(m.ts);
+    if (day !== lastDay) { frag.appendChild(h("div", "day", day)); lastDay = day; }
+    frag.appendChild(row(m));
+  }
   $("#list").replaceChildren(frag);
 }
 
 function row(m) {
   const r = h("div", "row" + (m.read ? "" : " unread") + (m.handled ? " handled" : ""));
   r.tabIndex = 0;
-
   const who = h("div", "r-who");
-  who.append(h("b", null, displayName(m)), h("span", "c", `(${countryName(countryOf(m))})`));
+  who.append(h("b", null, displayName(m)), h("span", "c", `(${COUNTRY_SHORT[countryOf(m)] || "Other"})`));
 
   const side = h("div", "r-side");
   const check = h("button", "check" + (m.handled ? " on" : ""));
@@ -152,20 +165,16 @@ function row(m) {
   check.setAttribute("aria-label", check.title);
   check.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>`;
   check.addEventListener("click", e => { e.stopPropagation(); toggleHandled(m.id); });
-  side.append(h("span", "r-time", relTime(m.ts)), check);
+  side.append(h("span", "r-time", clock(m.ts)), check);
 
-  r.append(who, side,
-    h("div", "r-subject", m.subject || "(no subject)"),
-    h("div", "r-snippet", m.snippet || m.from || ""));
-
+  r.append(who, side, h("div", "r-subject", m.subject || "(no subject)"), h("div", "r-snippet", m.snippet || m.from_name || ""));
   const label = priorityLabel(m);
-  if (label || (m.reasons && m.reasons.length)) {
+  if (label || m.reasons?.length) {
     const why = h("div", "r-why");
     if (label) why.append(h("span", `pri ${label.cls}`, label.text));
     if (m.reasons?.length) why.append(h("span", null, m.reasons.slice(0, 3).join(" · ")));
     r.append(why);
   }
-
   r.addEventListener("click", () => openReader(m.id));
   r.addEventListener("keydown", e => { if (e.key === "Enter") openReader(m.id); });
   return r;
@@ -180,43 +189,40 @@ function priorityLabel(m) {
 
 function emptyState() {
   const e = h("div", "empty");
-  const has = Object.keys(state.items).length > 0;
-  if (!has && !state.settings.hubUrl) {
-    e.append(
-      h("h3", null, "Connect your students"),
-      h("p", null, "Set up the hub once, then connect each student’s Gmail in about a minute. Their mail lands here, even from other Chrome profiles."));
-    const b = h("button", "btn solid", "Start setup");
+  const { serverUrl, token } = state.settings;
+  if (!serverUrl || !token || state.meta.error === "signedOut") {
+    e.append(h("h3", null, state.meta.error === "signedOut" ? "Signed out" : "Connect to your server"),
+      h("p", null, state.meta.error === "signedOut"
+        ? "Your server asked relaybot. to sign in again. This happens after the password is changed."
+        : "Sign in with your relaybot. server address and password. Your students and mail are kept there."));
+    const b = h("button", "btn solid", "Open Settings");
     b.onclick = () => chrome.runtime.openOptionsPage();
     e.append(b);
-  } else if (!has) {
-    e.append(
-      h("h3", null, "Nothing here yet"),
-      h("p", null, "Connected students’ mail appears here within a few minutes. Connect more students from Settings."));
+  } else if (!Object.values(state.items).some(live)) {
+    e.append(h("h3", null, "Nothing here yet"),
+      h("p", null, `Mail from your connected students appears here. relaybot. shows the last ${state.meta.keepDays || 10} days.`));
     const b = h("button", "btn solid", "Check now");
-    b.onclick = scanNow;
+    b.onclick = syncNow;
     e.append(b);
   } else if (state.search) {
-    e.append(h("h3", null, "No matches"),
-      h("p", null, `Nothing for “${state.search}”. Try a student’s name, a country or a word from the subject.`));
+    e.append(h("h3", null, "No matches"), h("p", null, `Nothing for “${state.search}”. Try a student’s name, a country or a word from the subject.`));
   } else {
-    e.append(h("h3", null, "You’re all caught up"),
-      h("p", null, "No mail under this filter. Switch to All to see everything."));
+    e.append(h("h3", null, "You’re all caught up"), h("p", null, "No mail under this filter. Switch to All to see everything."));
   }
   return e;
 }
 
 function renderFooter() {
-  const emails = new Set();
-  for (const a of state.hubAccounts || []) if (a.account) emails.add(a.account.toLowerCase());
-  for (const a of Object.values(state.accounts)) if (a.status === "ok" && a.email) emails.add(a.email);
-  const n = emails.size;
-  const lastTs = Math.max(state.meta?.lastHubSync || 0, state.meta?.lastScan || 0);
-  const busy = state.meta?.hubSyncing || state.meta?.scanning;
-  $("#btnScan").classList.toggle("spin", !!busy);
-  const last = busy ? "checking…" : lastTs ? `checked ${relTime(lastTs, true)}` : "not checked yet";
-  const err = state.meta?.hubError;
-  $("#ftMeta").textContent = err ? "Hub problem · see Settings" : `${n} account${n === 1 ? "" : "s"} · ${last}`;
-  $("#ftMeta").classList.toggle("warn", !!err);
+  const meta = state.meta || {};
+  const n = (state.accounts || []).filter(a => a.enabled).length;
+  $("#btnScan").classList.toggle("spin", !!meta.syncing);
+  const f = $("#ftMeta");
+  f.classList.toggle("warn", !!meta.error);
+  if (!state.settings.serverUrl || !state.settings.token) { f.textContent = "Not connected"; return; }
+  if (meta.error === "signedOut") { f.textContent = "Signed out · see Settings"; return; }
+  if (meta.error) { f.textContent = "Can’t reach the server"; f.title = meta.error; return; }
+  f.title = "";
+  f.textContent = `${n} student${n === 1 ? "" : "s"} · ${meta.syncing ? "checking…" : meta.lastSync ? `updated ${relTime(meta.lastSync)}` : "not checked yet"}`;
 }
 
 // ---------- reader ----------------------------------------------------------
@@ -233,13 +239,11 @@ async function openReader(id) {
   $("#toggleRead").textContent = "Mark unread";
 
   const kicker = h("div", "rb-kicker");
-  kicker.append(h("b", null, displayName(m)), ` · ${countryName(countryOf(m))}`);
-  if (m.accountEmail) kicker.append(` · ${m.accountEmail}`);
-
+  kicker.append(h("b", null, displayName(m)), ` · ${COUNTRY_LABEL[countryOf(m)] || "Other"} · ${m.account}`);
   const from = h("div", "rb-from");
   const text = h("div", "rb-from-text");
-  text.append(h("div", "rb-name", m.from || m.fromEmail), h("div", "rb-addr", m.fromEmail));
-  from.append(h("div", "rb-avatar", initial(m.from || m.fromEmail)), text, h("div", "rb-date", fullTime(m.ts)));
+  text.append(h("div", "rb-name", m.from_name || m.from_email), h("div", "rb-addr", m.from_email));
+  from.append(h("div", "rb-avatar", (m.from_name || m.from_email || "?").trim().charAt(0).toUpperCase()), text, h("div", "rb-date", fullTime(m.ts)));
 
   const parts = [kicker, h("h1", "rb-subject", m.subject || "(no subject)"), from];
   const label = priorityLabel(m);
@@ -248,55 +252,73 @@ async function openReader(id) {
     why.append(h("span", "lbl", "Flagged"), h("span", null, [label?.text, ...m.reasons].filter(Boolean).join(" · ")));
     parts.push(why);
   }
-  parts.push(h("div", "rb-content", m.body || m.snippet || ""));
-  if (!m.body) {
-    parts.push(h("div", "rb-note", m.source === "feed"
-      ? "Gmail only shares a short preview for accounts in this Chrome profile. Open in Gmail to read the whole email, or connect this account through the hub to get full text."
-      : "This email had no text content. Open in Gmail to see it."));
-  }
+  const content = h("div", "rb-content", m.body || m.snippet || "");
+  parts.push(content);
   const body = $("#readerBody");
   body.replaceChildren(...parts);
   body.scrollTop = 0;
+
+  if (!m.body && m.has_body !== false) {
+    const loading = h("div", "rb-loading");
+    loading.append(h("i"), "Loading the full email");
+    body.append(loading);
+    let res = null;
+    try { res = await chrome.runtime.sendMessage({ type: "getBody", id }); } catch (_) {}
+    loading.remove();
+    if (state.openId !== id) return;
+    if (res?.ok) content.textContent = res.body || m.snippet || "";
+    else body.append(h("div", "rb-note", "Couldn’t load the full email from the server. Showing the preview."));
+  }
 }
 
 function closeReader() {
-  const reader = $("#reader");
-  reader.classList.remove("open");
+  $("#reader").classList.remove("open");
   state.openId = null;
-  setTimeout(() => { if (!state.openId) reader.hidden = true; }, 220);
+  setTimeout(() => { if (!state.openId) $("#reader").hidden = true; }, 220);
 }
 
-function gmailLink(m) {
-  if (m.link) return m.link;
-  if (m.accountIndex != null) return `https://mail.google.com/mail/u/${m.accountIndex}/#inbox/${m.msgHex || ""}`;
-  return `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(m.accountEmail)}#all/${m.msgHex || ""}`;
-}
-function openInGmail() {
+const gmailLink = m => `https://mail.google.com/mail/u/?authuser=${encodeURIComponent(m.account)}#all/${m.msg_id}`;
+
+// With the profile helper installed, open the mail in the student's own Chrome
+// profile. Without it, open it here.
+async function openInGmail() {
   const m = state.items[state.openId]; if (!m) return;
-  chrome.tabs.create({ url: gmailLink(m) });
+  const url = gmailLink(m);
+  const res = await new Promise(resolve => {
+    try {
+      chrome.runtime.sendNativeMessage(HELPER, { action: "open", email: m.account, url }, r => {
+        resolve(chrome.runtime.lastError ? { ok: false, missing: true } : r || { ok: false });
+      });
+    } catch (_) { resolve({ ok: false, missing: true }); }
+  });
+  if (res.ok) { flash($("#openGmail"), "Opened in their profile"); return; }
+  chrome.tabs.create({ url });
+  if (!res.missing && res.error) flash($("#openGmail"), "No profile found, opened here");
 }
+
 async function copyLink() {
   const m = state.items[state.openId]; if (!m) return;
-  const b = $("#copyLink");
-  try {
-    await navigator.clipboard.writeText(gmailLink(m));
-    b.textContent = "Copied";
-  } catch (_) {
-    b.textContent = "Couldn’t copy";
-  }
-  setTimeout(() => { b.textContent = "Copy link"; }, 1600);
+  try { await navigator.clipboard.writeText(gmailLink(m)); flash($("#copyLink"), "Copied"); }
+  catch (_) { flash($("#copyLink"), "Couldn’t copy"); }
 }
 
-// ---------- mutations -------------------------------------------------------
+function flash(btn, text) {
+  const label = btn.dataset.label || btn.innerHTML;
+  btn.dataset.label = label;
+  btn.textContent = text;
+  setTimeout(() => { btn.innerHTML = label; delete btn.dataset.label; }, 1800);
+}
+
+// ---------- ticks -----------------------------------------------------------
 async function patchItem(id, patch) {
   if (!state.items[id]) return;
-  state.items = { ...state.items, [id]: { ...state.items[id], ...patch } }; // instant in the UI
+  state.items = { ...state.items, [id]: { ...state.items[id], ...patch } };
   try { await chrome.runtime.sendMessage({ type: "patch", id, patch }); } catch (_) {}
 }
 async function toggleHandled(id) {
   const m = state.items[id]; if (!m) return;
   const on = !m.handled;
-  await patchItem(id, { handled: on });
+  patchItem(id, { handled: on });
   if (state.openId === id) {
     $("#readerHandle").classList.toggle("on", on);
     $("#readerHandle").title = on ? "Handled. Click to undo" : "Mark handled";
@@ -305,36 +327,32 @@ async function toggleHandled(id) {
 }
 async function toggleRead(id) {
   const m = state.items[id]; if (!m) return;
-  await patchItem(id, { read: !m.read });
-  if (m.read) closeReader(); // was read → now unread: back to the list
-  else $("#toggleRead").textContent = "Mark unread";
+  patchItem(id, { read: !m.read });
+  if (m.read) closeReader();
   renderList();
 }
 
-// ---------- utils -----------------------------------------------------------
-function rosterRow(m) { return m.accountEmail ? state.roster[m.accountEmail.toLowerCase()] : null; }
-function displayName(m) {
-  return rosterRow(m)?.name || m.student || (m.accountEmail ? m.accountEmail.split("@")[0] : "") || m.from || "Unknown";
+// ---------- time ------------------------------------------------------------
+function dayLabel(ts) {
+  const d = new Date(ts); d.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const diff = Math.round((today - d) / DAY);
+  if (diff === 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return new Date(ts).toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
 }
-function countryOf(m) {
-  const c = rosterRow(m)?.country;
-  return c && c !== "other" ? c : m.country || "other";
-}
-function countryName(k) {
-  const short = { uk: "UK", usa: "USA", europe: "Europe", newzealand: "New Zealand", southkorea: "South Korea" };
-  return short[k] || COUNTRY_LABEL[k] || "Other";
-}
-function initial(s) { return (s || "?").trim().replace(/^["']/, "").charAt(0).toUpperCase(); }
-function relTime(ts, long) {
-  if (!ts) return "";
+function clock(ts) {
   const s = (Date.now() - ts) / 1000;
-  if (s < 60) return long ? "just now" : "now";
-  if (s < 3600) { const v = Math.floor(s / 60); return long ? `${v} min ago` : `${v}m`; }
-  if (s < 86400) { const v = Math.floor(s / 3600); return long ? `${v} h ago` : `${v}h`; }
-  const d = new Date(ts);
-  if (s < 86400 * 6) return d.toLocaleDateString(undefined, { weekday: "short" });
-  return d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+  if (s < 3600) return s < 60 ? "now" : `${Math.floor(s / 60)}m`;
+  return new Date(ts).toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+}
+function relTime(ts) {
+  const s = (Date.now() - ts) / 1000;
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)} min ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)} h ago`;
+  return new Date(ts).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 function fullTime(ts) {
-  return ts ? new Date(ts).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+  return new Date(ts).toLocaleString(undefined, { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }

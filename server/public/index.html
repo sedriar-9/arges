@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex, nofollow" />
+  <title>relaybot.</title>
+  <link rel="icon" href="favicon.png" />
+  <link rel="stylesheet" href="theme.css" />
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <!-- Sign in -->
+  <main class="login" id="login" hidden>
+    <form class="login-card" id="loginForm">
+      <img class="login-logo" src="assets/logo-256.png" alt="" />
+      <h1 class="wordmark big">relaybot<span class="dot">.</span></h1>
+      <p class="login-sub">Sign in to your server</p>
+      <input class="input" id="password" type="password" placeholder="Password" autocomplete="current-password" autofocus />
+      <button class="btn solid" type="submit" id="loginBtn">Sign in</button>
+      <p class="login-err" id="loginErr" role="alert"></p>
+    </form>
+    <footer class="credit-line">relaybot<span class="dot">.</span> made by <a class="credit" href="https://argesbd.com" target="_blank" rel="noopener">Arges</a></footer>
+  </main>
+
+  <!-- App -->
+  <div id="app" hidden>
+    <header class="bar">
+      <div class="bar-in">
+        <div class="brand"><img src="assets/icon48.png" alt="" /><span class="wordmark">relaybot<span class="dot">.</span></span></div>
+        <nav class="tabs" id="tabs">
+          <a href="#students" data-tab="students">Students</a>
+          <a href="#connect" data-tab="connect">Connect</a>
+          <a href="#settings" data-tab="settings">Settings</a>
+        </nav>
+        <button class="btn quiet" id="signOut">Sign out</button>
+      </div>
+    </header>
+
+    <!-- Students -->
+    <main class="page" id="tab-students" hidden>
+      <div class="page-h">
+        <div>
+          <h1>Students</h1>
+          <p class="lede" id="summary">Loading…</p>
+        </div>
+        <button class="btn solid" id="addBtn">Add students</button>
+      </div>
+
+      <div class="group add" id="addBox" hidden>
+        <div class="add-in">
+          <div class="item-title">Add or update students</div>
+          <div class="item-desc">One per line as <code>email, name, country</code>. Paste straight from a spreadsheet. Students show as “Waiting to connect” until their connector sends mail.</div>
+          <textarea class="input mono" id="addText" rows="6" spellcheck="false" placeholder="rahul.sharma@gmail.com, Rahul Sharma, Italy
+aditi.rao@gmail.com, Aditi Rao, UK"></textarea>
+        </div>
+        <div class="group-foot">
+          <span class="hint" id="addHint">Countries: UK, Italy, Malta, Europe or any EU country, USA, Canada, Australia, New Zealand, Malaysia, South Korea, Japan</span>
+          <div class="actions"><button class="btn quiet" id="addCancel">Cancel</button><button class="btn solid" id="addSave">Save</button></div>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
+          <input class="input" id="search" placeholder="Search by name, email or country" spellcheck="false" />
+        </div>
+        <div class="seg" id="filter">
+          <button class="active" data-f="all">All</button>
+          <button data-f="on">On</button>
+          <button data-f="off">Off</button>
+          <button data-f="stale">Not syncing</button>
+          <button data-f="waiting">Waiting</button>
+        </div>
+      </div>
+      <div class="group" id="list"></div>
+    </main>
+
+    <!-- Connect -->
+    <main class="page" id="tab-connect" hidden>
+      <h1>Connect students</h1>
+      <p class="lede">Each student’s Gmail sends new mail to this server through a free Google Apps Script that runs on Google’s servers. It keeps working when their Chrome profile is closed. No passwords.</p>
+
+      <div class="group steps">
+        <div class="step" id="step1">
+          <div class="num">1</div>
+          <div class="step-main">
+            <div class="item-title">Create the connector sheet <span class="once">once · about 3 minutes · in your own Google account</span></div>
+            <ol class="howto">
+              <li>Click <b>Copy connector script</b>, then <b>New Google Sheet</b>. Click “Untitled spreadsheet” at the top left and name it <b>relaybot. connector</b>.</li>
+              <li>In the <b>spreadsheet’s own menu</b> (the row of words under the sheet name), click <b>Extensions</b>, then <b>Apps Script</b>. This is not Chrome’s puzzle-piece button.
+                <div class="menu-pic" aria-hidden="true">
+                  <div class="mp-bar"><span class="more">…</span><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span><span>Tools</span><span class="on ext">Extensions<span class="mp-drop"><span>Add-ons</span><span>Macros</span><span class="on">Apps Script</span></span></span><span>Help</span></div>
+                </div>
+                <span class="tip">Don’t see that row of words? Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>).</span>
+              </li>
+              <li>In the code editor that opens, select everything (<kbd>Ctrl</kbd>+<kbd>A</kbd>), paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>) and click <b>Save</b>. Close that tab.</li>
+              <li>Back in the spreadsheet, click <b>Share</b>. Under “General access” change <b>Restricted</b> to <b>Anyone with the link</b> (Viewer). Click <b>Copy link</b>, then <b>Done</b>.</li>
+              <li>Paste the link below and click <b>Save</b>.</li>
+            </ol>
+            <div class="step-actions">
+              <button class="btn" id="copyConnector">Copy connector script</button>
+              <a class="btn" href="https://sheets.new" target="_blank" rel="noopener">New Google Sheet ↗</a>
+            </div>
+            <div class="field-row">
+              <input class="input" id="templateUrl" placeholder="https://docs.google.com/spreadsheets/d/…" spellcheck="false" />
+              <button class="btn solid" id="saveTemplate">Save</button>
+            </div>
+            <div class="hint" id="templateHint"></div>
+          </div>
+        </div>
+        <div class="step" id="step2">
+          <div class="num">2</div>
+          <div class="step-main">
+            <div class="item-title">Connect each student <span class="once">about a minute each · in the student’s Chrome profile</span></div>
+            <ol class="howto">
+              <li>Click <b>Copy link</b>. Switch to the student’s Chrome profile, paste it into the address bar and press Enter.</li>
+              <li>Google asks “Would you like to make a copy?”. Click <b>Make a copy</b>.</li>
+              <li>Wait a few seconds until <b>relaybot.</b> appears in the menu after <b>Help</b>. Click <b>relaybot.</b> › <b>Connect this Gmail</b>.</li>
+              <li>Click <b>Continue</b> and pick the student’s account. On “Google hasn’t verified this app”, click <b>Advanced</b> › <b>Go to relaybot. connector (unsafe)</b> › <b>Allow</b>.</li>
+              <li>Click <b>relaybot.</b> › <b>Connect this Gmail</b> once more. When it says <b>Connected</b>, close the tab. The student appears under Students.</li>
+            </ol>
+            <div class="field-row">
+              <input class="input mono" id="copyUrl" readonly placeholder="Finish step 1 to get the link" />
+              <button class="btn solid" id="copyCopyUrl">Copy link</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <h2>Connect the extension</h2>
+      <p class="desc">In the relaybot. Chrome extension, open Settings and sign in with this address and your password.</p>
+      <div class="group">
+        <div class="item">
+          <div class="item-text"><div class="item-title">Server address</div><div class="item-desc mono" id="serverUrl"></div></div>
+          <div class="item-ctl"><button class="btn" id="copyServer">Copy</button></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- Settings -->
+    <main class="page" id="tab-settings" hidden>
+      <h1>Settings</h1>
+      <p class="lede">Saved on this server, so they survive extension updates.</p>
+
+      <section>
+        <div class="group">
+          <div class="item">
+            <div class="item-text">
+              <div class="item-title">Keep mail for</div>
+              <div class="item-desc">Older mail is deleted from the server and the inbox. 10 days covers today plus the last week and a half.</div>
+            </div>
+            <div class="item-ctl"><input type="number" class="input num" id="keepDays" min="1" max="90" /><span class="unit">days</span></div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Trusted senders</h2>
+        <p class="desc">Mail from these domains always counts as important. One per line.</p>
+        <div class="group">
+          <textarea class="input mono bare" id="domains" rows="7" spellcheck="false"></textarea>
+          <div class="group-foot"><span class="hint" id="domainsHint"></span><div class="actions"><button class="btn solid" id="saveDomains">Save</button></div></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Extra keywords</h2>
+        <p class="desc">relaybot. already recognises offer letters, CAS, I-20, CoE, PAL, CIMEA, visa decisions, refunds and more. Add your own as <code>phrase | weight | label | country</code>. A weight of 7 or more marks mail as High.</p>
+        <div class="group">
+          <textarea class="input mono bare" id="rules" rows="6" spellcheck="false" placeholder="scholarship awarded | 7 | Scholarship
+tuition instalment | 5 | Fee instalment
+golden visa | 6 | Residency | europe"></textarea>
+          <div class="group-foot"><span class="hint" id="rulesHint"></span><div class="actions"><button class="btn solid" id="saveRules">Save</button></div></div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Password</h2>
+        <p class="desc">The password is the <code>ADMIN_PASSWORD</code> setting in Vercel (Project › Settings › Environment Variables). Change it there and redeploy. That also signs out every browser and extension.</p>
+      </section>
+    </main>
+
+    <footer class="credit-line">relaybot<span class="dot">.</span> made by <a class="credit" href="https://argesbd.com" target="_blank" rel="noopener">Arges</a></footer>
+  </div>
+
+  <div class="toast" id="toast" hidden></div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
