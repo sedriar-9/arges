@@ -20,150 +20,64 @@
 
   <main class="page">
     <h1>Settings</h1>
-    <p class="lede">Everything here is stored only in this browser.</p>
+    <p class="lede">Your students, mail and ticks are kept on your relaybot. server, so updating or reinstalling the extension never loses anything.</p>
 
-    <!-- Connect -->
+    <!-- Server -->
     <section>
-      <div class="sec-h"><h2>Connect students</h2><span class="meta" id="connectState"></span></div>
-      <p class="desc">Each student’s Gmail sends its new mail to a private Google Sheet you own, using a free Google Apps Script. It runs on Google’s servers, so it works for students in other Chrome profiles, even when Chrome is closed. No passwords, nothing to install.</p>
-      <div class="group steps">
-        <div class="step" id="step1">
-          <div class="num">1</div>
-          <div class="step-main">
-            <div class="item-title">Create your hub <span class="once">once · about 5 minutes · in your own Google account</span></div>
-            <ol class="howto">
-              <li>Click <b>Copy hub script</b>, then <b>Open Apps Script</b>. A blank code editor opens in a new tab.</li>
-              <li>Click inside the editor, press <kbd>Ctrl</kbd>+<kbd>A</kbd> (Mac: <kbd>⌘</kbd>+<kbd>A</kbd>) to select the sample code, then <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste over it. Click the <b>Save</b> icon above the code.</li>
-              <li>Click <b>Run</b> (the ▷ button above the code; it runs <b>checkHub</b>). Google asks for permission: click <b>Review permissions</b>, pick your account, then <b>Advanced</b> › <b>Go to … (unsafe)</b> › <b>Allow</b>. It’s your own script, so this is expected. The log at the bottom should say <b>“relaybot. hub is ready”</b>.</li>
-              <li>Click the blue <b>Deploy</b> button at the top right, then <b>New deployment</b>.</li>
-              <li>Next to “Select type”, click the <b>gear icon</b> and choose <b>Web app</b>. Set <b>Execute as: Me</b>. Set <b>Who has access</b> to exactly <b>Anyone</b>. Not “Anyone with Google account”, and not “Only myself”. Click <b>Deploy</b>.</li>
-              <li>Under <b>Web app</b>, click <b>Copy</b> next to the URL (it ends in <code>/exec</code>, not <code>/dev</code>), paste it below and click <b>Connect</b>.</li>
-            </ol>
-            <div class="step-actions">
-              <button class="btn" id="copyHub">Copy hub script</button>
-              <a class="btn" href="https://script.new" target="_blank" rel="noopener">Open Apps Script ↗</a>
-            </div>
-            <div class="field-row">
-              <input id="hubUrl" class="input" placeholder="https://script.google.com/macros/s/…/exec" spellcheck="false" />
-              <button class="btn solid" id="saveHub">Connect</button>
-            </div>
-            <div class="hint" id="hubHint"></div>
-            <p class="tip">Changed or re-pasted the code after deploying? Google keeps running the old version until you click <b>Deploy</b> › <b>Manage deployments</b> › the <b>pencil</b> icon › Version: <b>New version</b> › <b>Deploy</b>. The URL stays the same.</p>
-          </div>
-        </div>
-        <div class="step" id="step2">
-          <div class="num">2</div>
-          <div class="step-main">
-            <div class="item-title">Create the connector sheet <span class="once">once · about 3 minutes · in your own Google account</span></div>
-            <ol class="howto">
-              <li>Click <b>Copy connector script</b>, then <b>New Google Sheet</b>. Click “Untitled spreadsheet” at the top left and name it <b>relaybot. connector</b>.</li>
-              <li>In the <b>spreadsheet’s own menu</b> (the row of words under the sheet name), click <b>Extensions</b>, then <b>Apps Script</b>. This is not Chrome’s puzzle-piece button at the top right of the browser.
-                <div class="menu-pic" aria-hidden="true">
-                  <div class="mp-bar"><span class="more">…</span><span>File</span><span>Edit</span><span>View</span><span>Insert</span><span>Format</span><span>Data</span><span>Tools</span><span class="on ext">Extensions<span class="mp-drop"><span>Add-ons</span><span>Macros</span><span class="on">Apps Script</span></span></span><span>Help</span></div>
-                </div>
-                <span class="tip">Don’t see that row of words? Press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd> (Mac: <kbd>⌘</kbd>+<kbd>Shift</kbd>+<kbd>F</kbd>) to show it.</span>
-              </li>
-              <li>A code editor opens in a new tab. Select everything (<kbd>Ctrl</kbd>+<kbd>A</kbd>), paste (<kbd>Ctrl</kbd>+<kbd>V</kbd>), and click <b>Save</b>. Then close that tab.</li>
-              <li>Back in the spreadsheet, click the <b>Share</b> button at the top right. Under “General access” change <b>Restricted</b> to <b>Anyone with the link</b> (leave it as Viewer). Click <b>Copy link</b>, then <b>Done</b>.</li>
-              <li>Paste the link below and click <b>Save</b>.</li>
-            </ol>
-            <div class="step-actions">
-              <button class="btn" id="copyConnector">Copy connector script</button>
-              <a class="btn" href="https://sheets.new" target="_blank" rel="noopener">New Google Sheet ↗</a>
-            </div>
-            <div class="field-row">
-              <input id="templateUrl" class="input" placeholder="https://docs.google.com/spreadsheets/d/…" spellcheck="false" />
-              <button class="btn solid" id="saveTemplate">Save</button>
-            </div>
-            <div class="hint" id="templateHint"></div>
-          </div>
-        </div>
-        <div class="step" id="step3">
-          <div class="num">3</div>
-          <div class="step-main">
-            <div class="item-title">Connect each student <span class="once">about a minute each · in the student’s Chrome profile</span></div>
-            <ol class="howto">
-              <li>Click <b>Copy link</b> below. Switch to the student’s Chrome profile, paste the link into the address bar and press Enter.</li>
-              <li>Google asks “Would you like to make a copy?”. Click <b>Make a copy</b>.</li>
-              <li>In the copy, wait a few seconds until <b>relaybot.</b> appears in the menu, after <b>Help</b>. Click <b>relaybot.</b> › <b>Connect this Gmail</b>.</li>
-              <li>Click <b>Continue</b> and pick the student’s account. On “Google hasn’t verified this app”, click <b>Advanced</b> › <b>Go to relaybot. connector (unsafe)</b> › <b>Allow</b>.</li>
-              <li>Click <b>relaybot.</b> › <b>Connect this Gmail</b> once more. When it says <b>Connected</b>, you’re done. Close the tab. The student appears under Accounts below.</li>
-            </ol>
-            <div class="field-row">
-              <input id="copyUrl" class="input mono" readonly placeholder="Finish step 2 to get the link" />
-              <button class="btn solid" id="copyCopyUrl">Copy link</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
+      <div class="sec-h"><h2>Server</h2><span class="meta" id="serverState"></span></div>
 
-    <!-- Accounts -->
-    <section>
-      <div class="sec-h"><h2>Accounts</h2><span class="meta" id="accCount"></span></div>
-      <div class="group">
-        <div class="acc-tools"><input id="accFilter" class="input" placeholder="Filter accounts" spellcheck="false" /></div>
-        <div id="accList" class="acc-list"></div>
-      </div>
-    </section>
-
-    <!-- Students -->
-    <section>
-      <div class="sec-h">
-        <h2>Students</h2>
-        <span class="meta" id="rosterCount"></span>
-      </div>
-      <p class="desc">Names and countries for the inbox. One student per line as <code>email, name, country</code>; paste straight from a spreadsheet. Accounts that aren’t listed still appear, labelled by their email.</p>
-      <div class="group">
-        <textarea id="rosterText" class="input mono bare" rows="9" spellcheck="false" placeholder="rahul.sharma@gmail.com, Rahul Sharma, Italy
-aditi.rao@gmail.com, Aditi Rao, UK
-kenji.w@gmail.com, Kenji Watanabe, Japan"></textarea>
+      <form class="group" id="signInBox" hidden>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Server address</div>
+            <div class="item-desc">The address of your relaybot. server on Vercel.</div>
+          </div>
+          <input class="input wide" id="serverUrl" placeholder="https://relaybot-yourname.vercel.app" spellcheck="false" autocomplete="url" />
+        </div>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Password</div>
+            <div class="item-desc">The same password you use for the dashboard.</div>
+          </div>
+          <input class="input wide" id="password" type="password" autocomplete="current-password" />
+        </div>
         <div class="group-foot">
-          <span class="hint" id="rosterHint">UK, Italy, Malta, Europe or any EU country, USA, Canada, Australia, New Zealand, Malaysia, South Korea, Japan</span>
-          <div class="actions">
-            <label class="btn quiet">Import CSV<input type="file" id="rosterFile" accept=".csv,text/csv,text/plain" hidden /></label>
-            <button class="btn solid" id="saveRoster">Save</button>
-          </div>
+          <span class="hint" id="signInHint">Chrome will ask to let relaybot. talk to this address. Click Allow.</span>
+          <div class="actions"><button class="btn solid" id="signIn" type="submit">Sign in</button></div>
         </div>
-      </div>
-    </section>
+      </form>
 
-    <!-- Checking -->
-    <section>
-      <div class="sec-h"><h2>Checking</h2></div>
-      <div class="group">
+      <div class="group" id="connectedBox" hidden>
         <div class="item">
           <div class="item-text">
-            <div class="item-title">Pull from the hub every</div>
-            <div class="item-desc">Students’ accounts send mail to the hub every 15 minutes on their own.</div>
-          </div>
-          <div class="item-ctl"><input type="number" id="hubMinutes" class="input num" min="2" max="60" step="1" /><span class="unit">min</span></div>
-        </div>
-        <div class="item">
-          <div class="item-text">
-            <div class="item-title">Check this profile’s accounts every</div>
-            <div class="item-desc">Longer intervals are gentler on Google. Minimum 10 minutes.</div>
-          </div>
-          <div class="item-ctl"><input type="number" id="interval" class="input num" min="10" max="360" step="5" /><span class="unit">min</span></div>
-        </div>
-        <div class="item">
-          <div class="item-text">
-            <div class="item-title">Look for new sign-ins in this profile</div>
-            <div class="item-desc">How many slots past the last account to check for newly added Gmail accounts.</div>
-          </div>
-          <div class="item-ctl"><input type="number" id="probe" class="input num" min="3" max="20" step="1" /><span class="unit">slots</span></div>
-        </div>
-        <div class="item">
-          <div class="item-text">
-            <div class="item-title">Pause between accounts</div>
-            <div class="item-desc">A random wait in this range, so requests look natural.</div>
+            <div class="item-title">Connected</div>
+            <div class="item-desc mono" id="connectedUrl"></div>
           </div>
           <div class="item-ctl">
-            <input type="number" id="delayMin" class="input num" min="200" max="5000" step="100" />
-            <span class="unit">to</span>
-            <input type="number" id="delayMax" class="input num" min="300" max="8000" step="100" />
-            <span class="unit">ms</span>
+            <a class="btn" id="openDashboard" target="_blank" rel="noopener">Open dashboard ↗</a>
+            <button class="btn quiet" id="signOut">Sign out</button>
           </div>
+        </div>
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Students and mail</div>
+            <div class="item-desc" id="syncState"></div>
+          </div>
+          <div class="item-ctl"><button class="btn" id="syncNow">Check now</button></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Inbox -->
+    <section>
+      <div class="sec-h"><h2>Inbox</h2></div>
+      <div class="group">
+        <div class="item">
+          <div class="item-text">
+            <div class="item-title">Check the server every</div>
+            <div class="item-desc">Students’ Gmail sends new mail to the server every 15 minutes.</div>
+          </div>
+          <div class="item-ctl"><input type="number" id="pullMinutes" class="input num" min="1" max="60" step="1" /><span class="unit">min</span></div>
         </div>
         <label class="item">
           <div class="item-text">
@@ -172,75 +86,42 @@ kenji.w@gmail.com, Kenji Watanabe, Japan"></textarea>
           </div>
           <input type="checkbox" class="switch" id="notify" />
         </label>
-        <label class="item">
-          <div class="item-text">
-            <div class="item-title">Keep all mail</div>
-            <div class="item-desc">Also store mail that wasn’t flagged, so it shows under All and in search.</div>
-          </div>
-          <input type="checkbox" class="switch" id="showAll" />
-        </label>
-        <label class="item">
-          <div class="item-text">
-            <div class="item-title">Also check accounts in this Chrome profile</div>
-            <div class="item-desc">Reads Gmail accounts signed in right here, without the hub. Gives a preview only.</div>
-          </div>
-          <input type="checkbox" class="switch" id="feedEnabled" />
-        </label>
       </div>
     </section>
 
-    <!-- Trusted senders -->
+    <!-- Helper -->
     <section>
-      <div class="sec-h"><h2>Trusted senders</h2></div>
-      <p class="desc">Mail from these domains always counts as important. One per line.</p>
+      <div class="sec-h"><h2>Open in the student’s profile</h2><span class="meta" id="helperState"></span></div>
+      <p class="desc">With this small helper, <b>Open in Gmail</b> opens the email in the right student’s Chrome profile, so you’re already signed in. Install it once on each computer.</p>
       <div class="group">
-        <textarea id="domainsText" class="input mono bare" rows="6" spellcheck="false"></textarea>
-        <div class="group-foot">
-          <span class="hint" id="domainsHint"></span>
-          <div class="actions"><button class="btn solid" id="saveDomains">Save</button></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Keywords -->
-    <section>
-      <div class="sec-h"><h2>Extra keywords</h2></div>
-      <p class="desc">relaybot. already recognises offer letters, CAS, I-20, CoE, PAL, CIMEA, visa decisions, refunds and more. Add your own as <code>phrase | weight | label | country</code>. A weight of 7 or more marks mail as High.</p>
-      <div class="group">
-        <textarea id="rulesText" class="input mono bare" rows="5" spellcheck="false" placeholder="scholarship awarded | 7 | Scholarship
-tuition instalment | 5 | Fee instalment
-golden visa | 6 | Residency | europe"></textarea>
-        <div class="group-foot">
-          <span class="hint" id="rulesHint"></span>
-          <div class="actions"><button class="btn solid" id="saveRules">Save</button></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- Data -->
-    <section>
-      <div class="sec-h"><h2>Data</h2></div>
-      <div class="group">
-        <div class="item">
-          <div class="item-text">
-            <div class="item-title">Export</div>
-            <div class="item-desc">A full backup, or a spreadsheet of every mail relaybot. has seen.</div>
+        <div class="step">
+          <div class="num">W</div>
+          <div class="step-main">
+            <div class="item-title">Windows</div>
+            <ol class="howto">
+              <li>Open the relaybot. folder you loaded into Chrome, then <b>helper</b> › <b>windows</b>.</li>
+              <li>Double-click <b>install.bat</b>. If Windows says “Windows protected your PC”, click <b>More info</b> › <b>Run anyway</b>.</li>
+              <li>Close Chrome completely and open it again, then click <b>Check again</b> below.</li>
+            </ol>
           </div>
-          <div class="item-ctl"><button class="btn" id="exportBtn">Backup</button><button class="btn" id="exportCsv">CSV</button></div>
+        </div>
+        <div class="step">
+          <div class="num">M</div>
+          <div class="step-main">
+            <div class="item-title">Mac</div>
+            <ol class="howto">
+              <li>Open the relaybot. folder you loaded into Chrome, then <b>helper</b> › <b>mac</b>.</li>
+              <li>Right-click <b>install.command</b> and choose <b>Open</b>, then <b>Open</b> again.</li>
+              <li>Quit Chrome completely (<kbd>⌘</kbd>+<kbd>Q</kbd>) and open it again, then click <b>Check again</b> below.</li>
+            </ol>
+          </div>
         </div>
         <div class="item">
           <div class="item-text">
-            <div class="item-title">Clear checked mail</div>
-            <div class="item-desc">Removes stored mail. Students and settings stay.</div>
+            <div class="item-title">Status</div>
+            <div class="item-desc" id="helperDetail">Checking…</div>
           </div>
-          <div class="item-ctl"><button class="btn danger" id="clearItems">Clear</button></div>
-        </div>
-        <div class="item">
-          <div class="item-text">
-            <div class="item-title">Reset relaybot.</div>
-            <div class="item-desc">Removes everything, including your student list.</div>
-          </div>
-          <div class="item-ctl"><button class="btn danger" id="clearAll">Reset</button></div>
+          <div class="item-ctl"><button class="btn" id="helperCheck">Check again</button></div>
         </div>
       </div>
     </section>

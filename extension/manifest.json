@@ -1,10 +1,11 @@
 {
   "manifest_version": 3,
   "name": "relaybot.",
-  "version": "1.1.0",
-  "description": "One calm inbox for all your student Gmail accounts. Surfaces the mail that matters — offers, visas, refunds — across every student account, even ones in other Chrome profiles.",
+  "version": "2.0.0",
+  "description": "One calm inbox for all your students' Gmail. Offers, visas and refunds from every student, in one place.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA0U3S0Xe7edeIrKSbrWzBewdZy4E8tGN1BtUHrpliDgbIOidS9S7mtVB+TwHskfMj2V3nDwxO85xBDDYP5SCV1Cxl4k42LnUKBJMNvnOb1CfKiBFstR8dLAwA6EottNliIfKKaq445j4StJvx2hGE+wVITuriOoEeD0+hRKdFJE4D6xeVYhTAfUtzNrl314o/dc3CLOfdB+kXPFIl56iG3dQgukhre3QmJBamQpTLLLdVFHZ+fdn3rAwcwWp1m5+62Pay1cQps+GZm0y/xA8AeS+620NxK69K4XkqkbOvFRiF06n48KiW5CwIYXib+uEX0tFtqWRUX4FU25zU7qMiaQIDAQAB",
   "action": {
-    "default_title": "relaybot. — open inbox",
+    "default_title": "relaybot.",
     "default_icon": {
       "16": "assets/icon16.png",
       "32": "assets/icon32.png",
@@ -30,12 +31,13 @@
     "storage",
     "alarms",
     "notifications",
-    "sidePanel"
+    "sidePanel",
+    "nativeMessaging"
   ],
-  "host_permissions": [
-    "https://mail.google.com/*",
-    "https://script.google.com/*",
-    "https://script.googleusercontent.com/*"
+  "optional_host_permissions": [
+    "https://*/*",
+    "http://localhost/*",
+    "http://127.0.0.1/*"
   ],
-  "minimum_chrome_version": "114"
+  "minimum_chrome_version": "116"
 }

@@ -107,6 +107,13 @@ body.full .reader > * { max-width: 760px; width: 100%; margin-inline: auto; }
 .check svg { width: 10px; height: 10px; }
 .row.handled .r-who b, .row.handled .r-subject { color: var(--ink-3); font-weight: 450; }
 
+/* day headings */
+.day {
+  position: sticky; top: 0; z-index: 1;
+  padding: 14px 22px 6px; font-size: 11.5px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ink-3); background: var(--bg); border-bottom: 1px solid var(--line);
+}
+
 /* empty */
 .list:has(.empty) { display: grid; place-items: center; border-top: 1px solid var(--line); }
 .empty { padding: 32px 32px 64px; text-align: center; }
