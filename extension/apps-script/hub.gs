@@ -5,6 +5,7 @@
  *
  * Setup (once), in your own Google account:
  *   1. Open https://script.new, delete everything, paste this file, click Save.
+ *   1b. Click Run (checkHub) and allow access. The log should say the hub is ready.
  *   2. Deploy > New deployment > gear icon > Web app.
  *        Execute as: Me      Who has access: Anyone
  *   3. Deploy, allow access, and copy the Web app URL into relaybot. Settings.
@@ -15,6 +16,16 @@
  */
 var INGEST_TOKEN = '__INGEST_TOKEN__'; // student connectors use this to send mail
 var READ_TOKEN = '__READ_TOKEN__';     // only the relaybot. extension uses this
+
+// Run this once from the editor (it's the first function, so just click Run).
+// It asks for permission, creates the data spreadsheet and confirms the hub works.
+function checkHub() {
+  var ss = book_();
+  sheet_(MAIL_SHEET, MAIL_HEADERS);
+  sheet_(ACCOUNTS_SHEET, ACC_HEADERS);
+  Logger.log('relaybot. hub is ready. Your data is stored in: ' + ss.getUrl());
+  Logger.log('Next: Deploy > New deployment > Web app, Execute as: Me, Who has access: Anyone.');
+}
 
 var MAIL_SHEET = 'Mail';
 var ACCOUNTS_SHEET = 'Accounts';
@@ -55,7 +66,7 @@ function doPost(e) {
 
 function doGet(e) {
   var p = (e && e.parameter) || {};
-  if (p.token !== READ_TOKEN) return json_({ ok: false, error: 'bad token' });
+  if (p.token !== READ_TOKEN) return json_({ ok: false, error: 'bad token', hub: 'relaybot.' });
 
   var mail = sheet_(MAIL_SHEET, MAIL_HEADERS);
   var last = mail.getLastRow();

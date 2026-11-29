@@ -128,3 +128,7 @@ kbd {
   padding: 4px; border-radius: 8px; background: var(--raised); box-shadow: var(--shadow-md); color: var(--ink-2); font-weight: 400;
 }
 .mp-drop span { padding: 4px 8px; border-radius: 5px; }
+
+.hint { display: block; }
+#hubHint.err, #templateHint.err { margin-top: 10px; padding: 10px 12px; border-radius: 9px; background: color-mix(in srgb, var(--clay) 8%, transparent); line-height: 1.5; font-size: 12.5px; }
+p.tip { margin: 10px 0 0; }

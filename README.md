@@ -67,9 +67,12 @@ Accounts signed into your own Chrome profile can also be read directly (preview 
    click **Load unpacked** and choose the `extension/` folder. Pin relaybot.
 2. **Open Settings** (the sliders icon) and follow **Connect students**:
    - **Step 1, once:** click **Copy hub script** and **Open Apps Script** (opens
-     `script.new`), paste the script over the sample code and Save. Then **Deploy ›
+     `script.new`), paste the script over the sample code and Save. Click **Run**
+     (it runs `checkHub`) and allow access. Then **Deploy ›
      New deployment ›** gear icon **› Web app**, *Execute as: Me*, *Who has access:
-     Anyone*, Deploy, allow access, and paste the Web app URL into relaybot. The hub
+     Anyone* (exactly "Anyone", not "Anyone with Google account"), Deploy, and paste the
+     Web app URL (ends in `/exec`) into relaybot. If you change the code later, publish
+     it with **Deploy › Manage deployments › pencil › Version: New version**. The hub
      creates a "relaybot. hub data" spreadsheet in your Drive by itself.
    - **Step 2, once:** create a Google Sheet called "relaybot. connector". In the
      **spreadsheet's own menu bar** (File, Edit, … **Extensions**, Help — not Chrome's

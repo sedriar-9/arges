@@ -217,23 +217,66 @@ async function fetchJson(url) {
     const r = await fetch(url, { credentials: "omit", redirect: "follow", signal: ctrl.signal });
     const text = await r.text();
     try { return JSON.parse(text); }
-    catch (_) {
-      if (/accounts\.google\.com|ServiceLogin/i.test(text)) return { ok: false, error: "The hub asks for a sign-in. Redeploy it with “Who has access: Anyone”." };
-      return { ok: false, error: `The hub sent an unexpected reply (HTTP ${r.status}). Check the Web app URL.` };
-    }
+    catch (_) { return { ok: false, error: explainGooglePage(r.status, r.url, text) }; }
   } catch (e) {
-    return { ok: false, error: e.name === "AbortError" ? "The hub took too long to answer" : "Couldn’t reach the hub" };
+    return { ok: false, error: e.name === "AbortError" ? "The hub took too long to answer. Try again in a minute." : "Couldn’t reach the hub. Check your internet connection, then reload relaybot. in chrome://extensions." };
   } finally {
     clearTimeout(t);
   }
 }
 
+// Google answered with a web page instead of the hub's JSON. Work out which
+// common setup slip caused it and say how to fix it.
+const REDEPLOY = "In Apps Script click Deploy › Manage deployments › the pencil icon › Version: New version › Deploy. The URL stays the same.";
+function explainGooglePage(status, finalUrl, html) {
+  const text = pageText(html);
+  const said = text ? ` Google said: “${text.slice(0, 160)}”` : "";
+  if (/Script function not found:\s*doGet/i.test(text)) {
+    return "The deployment doesn’t contain the hub code. Make sure you pasted the hub script (not the connector script) and pressed Save. Then: " + REDEPLOY;
+  }
+  if (/accounts\.google\.com/i.test(finalUrl || "") || /ServiceLogin|Sign in\s*[-–]\s*Google Accounts/i.test(html)) {
+    return "Google wants a sign-in, so “Who has access” isn’t set to Anyone. In Apps Script: Deploy › Manage deployments › pencil icon › Who has access: Anyone (not “Anyone with Google account”) › Version: New version › Deploy.";
+  }
+  if (/authoriz|needs your permission|not been granted|permission to call/i.test(text)) {
+    return "The hub hasn’t been given permission yet. In Apps Script, click Run (with checkHub selected) and allow access. Then: " + REDEPLOY + said;
+  }
+  if (status === 403 || /unable to open the file|you need access|request access|don.t have permission/i.test(text)) {
+    return "Google refused access to the hub. In Apps Script: Deploy › Manage deployments › pencil icon. Check Execute as: Me and Who has access: Anyone (not “Anyone with Google account”). Choose Version: New version › Deploy." + said;
+  }
+  if (status === 404 || /Page Not Found|not found/i.test(text)) {
+    return "That Web app URL doesn’t exist any more. Copy it again from Deploy › Manage deployments (it ends in /exec)." + said;
+  }
+  if (/Exception|Error:/i.test(text)) {
+    return "The hub script hit an error. Run checkHub in Apps Script to see details, then " + REDEPLOY.charAt(0).toLowerCase() + REDEPLOY.slice(1) + said;
+  }
+  return `The hub sent a web page instead of data (HTTP ${status}).` + said + " Try opening the Web app URL in an Incognito window: it should show {\"ok\":false,\"error\":\"bad token\"}.";
+}
+function pageText(html) {
+  const title = ((html.match(/<title[^>]*>([^<]*)/i) || [])[1] || "").trim();
+  const body = html
+    .replace(/<(script|style|noscript|title)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
+    .replace(/\s+/g, " ").trim();
+  return [title, body].filter(Boolean).join(" · ").slice(0, 400);
+}
+
 async function testHub(url, token) {
-  if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec\/?$/.test(url || "")) {
-    return { ok: false, error: "That doesn’t look like a Web app URL. It should start with https://script.google.com/macros/s/ and end with /exec." };
+  url = (url || "").trim();
+  if (/\/dev\/?$/.test(url)) {
+    return { ok: false, error: "That’s the test URL (it ends in /dev). Use the Web app URL from Deploy › Manage deployments; it ends in /exec." };
+  }
+  if (/script\.google\.com\/(home|d\/|u\/\d+\/home)/.test(url)) {
+    return { ok: false, error: "That’s the link to the code editor. Use the Web app URL from Deploy › Manage deployments; it ends in /exec." };
+  }
+  if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[\w-]+\/exec\/?$/.test(url)) {
+    return { ok: false, error: "That doesn’t look like a Web app URL. It starts with https://script.google.com/macros/s/ and ends with /exec." };
   }
   const res = await fetchJson(`${url}?token=${encodeURIComponent(token)}&cursor=999999999&limit=1`);
-  if (!res.ok) return { ok: false, error: res.error === "bad token" ? "The hub is reachable but its tokens don’t match. Paste the latest hub script again and redeploy." : res.error };
+  if (!res.ok) {
+    if (res.error === "bad token") return { ok: false, error: "The hub works, but its tokens don’t match this copy of relaybot. Click Copy hub script again, paste it over the old code, Save, then: " + REDEPLOY };
+    return res;
+  }
   return { ok: true, accounts: (res.accounts || []).length };
 }
 
