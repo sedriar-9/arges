@@ -73,14 +73,14 @@ Opening a mail fetches its fuller text best-effort from Gmail's basic HTML view.
 ```
 extension/
   manifest.json          MV3 manifest (side panel, alarms, notifications)
-  assets/                app icons + logo (from the relaybot. mark)
+  assets/                app icons, logo, bundled fonts (Inter, Source Serif 4, OFL)
   src/
     engine.js            country list + keyword rules + classifier (shared, pure)
     storage.js           chrome.storage wrapper + defaults
     background.js        service worker: scheduled scan, feed parse, badge, notifications
     panel.html/.css/.js  the unified inbox + reader (side panel)
     options.html/.css/.js settings, roster import, keyword editor, export
-    theme.css            shared design tokens (Apple-minimal, dark)
+    theme.css            shared design tokens (warm neutral, light + dark)
 ```
 
 ## Roadmap ideas

@@ -23,7 +23,7 @@ chrome.alarms.onAlarm.addListener(a => { if (a.name === ALARM) scan("alarm"); })
 // Messages from the panel / options page.
 chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
   (async () => {
-    if (msg?.type === "scanNow") { await scan("manual"); sendResponse({ ok: true }); }
+    if (msg?.type === "scanNow") { scan("manual"); sendResponse({ ok: true }); }
     else if (msg?.type === "getBody") { sendResponse(await fetchBody(msg.accountIndex, msg.msgHex)); }
     else if (msg?.type === "rescheduleAlarm") { await ensureAlarm(true); sendResponse({ ok: true }); }
     else sendResponse({ ok: false });

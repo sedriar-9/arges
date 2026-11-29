@@ -40,14 +40,11 @@ function wire() {
     chrome.tabs.create({ url: chrome.runtime.getURL("src/panel.html?full=1") }));
 
   $("#saveRoster").addEventListener("click", saveRoster);
-  $("#loadRoster").addEventListener("click", async () => {
-    const got = await chrome.storage.local.get("roster"); renderRoster(got.roster || {});
-    toast("Reloaded");
-  });
   $("#rosterFile").addEventListener("change", async e => {
     const f = e.target.files[0]; if (!f) return;
     $("#rosterText").value = await f.text();
-    hint("rosterHint", "Loaded file — review, then Save students");
+    e.target.value = "";
+    hint("rosterHint", "File loaded. Review it, then Save.");
   });
 
   $("#saveDomains").addEventListener("click", saveDomains);
@@ -187,7 +184,18 @@ function download(name, text, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1500);
 }
 function stamp() { return new Date().toISOString().slice(0, 10); }
-function hint(id, msg, isErr) { const e = $("#" + id); e.textContent = msg; e.classList.toggle("err", !!isErr); setTimeout(() => { if (e.textContent === msg) e.textContent = ""; }, 4000); }
+function hint(id, msg, isErr) {
+  const e = $("#" + id);
+  if (e.dataset.base === undefined) e.dataset.base = e.textContent;
+  e.textContent = msg;
+  e.classList.toggle("err", !!isErr);
+  e.classList.toggle("ok", !isErr);
+  setTimeout(() => {
+    if (e.textContent !== msg) return;
+    e.textContent = e.dataset.base;
+    e.classList.remove("ok", "err");
+  }, 4000);
+}
 let toastT;
 function toast(msg) {
   const t = $("#toast"); t.textContent = msg; t.hidden = false;
