@@ -34,10 +34,10 @@
             <ol class="howto">
               <li>Click <b>Copy hub script</b>, then <b>Open Apps Script</b>. A blank code editor opens in a new tab.</li>
               <li>Click inside the editor, press <kbd>Ctrl</kbd>+<kbd>A</kbd> (Mac: <kbd>⌘</kbd>+<kbd>A</kbd>) to select the sample code, then <kbd>Ctrl</kbd>+<kbd>V</kbd> to paste over it. Click the <b>Save</b> icon above the code.</li>
+              <li>Click <b>Run</b> (the ▷ button above the code; it runs <b>checkHub</b>). Google asks for permission: click <b>Review permissions</b>, pick your account, then <b>Advanced</b> › <b>Go to … (unsafe)</b> › <b>Allow</b>. It’s your own script, so this is expected. The log at the bottom should say <b>“relaybot. hub is ready”</b>.</li>
               <li>Click the blue <b>Deploy</b> button at the top right, then <b>New deployment</b>.</li>
-              <li>Next to “Select type”, click the <b>gear icon</b> and choose <b>Web app</b>. Set <b>Execute as</b> to <b>Me</b> and <b>Who has access</b> to <b>Anyone</b>. Click <b>Deploy</b>.</li>
-              <li>Click <b>Authorize access</b> and pick your account. Google warns “Google hasn’t verified this app”: click <b>Advanced</b>, then <b>Go to … (unsafe)</b>, then <b>Allow</b>. It’s your own script, so this is safe.</li>
-              <li>Under <b>Web app</b>, click <b>Copy</b> next to the URL (it ends in <code>/exec</code>), paste it below and click <b>Connect</b>.</li>
+              <li>Next to “Select type”, click the <b>gear icon</b> and choose <b>Web app</b>. Set <b>Execute as: Me</b>. Set <b>Who has access</b> to exactly <b>Anyone</b>. Not “Anyone with Google account”, and not “Only myself”. Click <b>Deploy</b>.</li>
+              <li>Under <b>Web app</b>, click <b>Copy</b> next to the URL (it ends in <code>/exec</code>, not <code>/dev</code>), paste it below and click <b>Connect</b>.</li>
             </ol>
             <div class="step-actions">
               <button class="btn" id="copyHub">Copy hub script</button>
@@ -48,6 +48,7 @@
               <button class="btn solid" id="saveHub">Connect</button>
             </div>
             <div class="hint" id="hubHint"></div>
+            <p class="tip">Changed or re-pasted the code after deploying? Google keeps running the old version until you click <b>Deploy</b> › <b>Manage deployments</b> › the <b>pencil</b> icon › Version: <b>New version</b> › <b>Deploy</b>. The URL stays the same.</p>
           </div>
         </div>
         <div class="step" id="step2">
