@@ -27,7 +27,9 @@ function check(cond, msg) {
 }
 
 const ctx = await chromium.launchPersistentContext(profile, {
-  executablePath: process.env.CHROMIUM_PATH || undefined,
+  // channel 'chromium' runs full Chromium in new headless mode; the default
+  // headless shell cannot load extensions.
+  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : { channel: 'chromium' }),
   headless: true,
   args: [`--disable-extensions-except=${extPath}`, `--load-extension=${extPath}`],
   viewport: { width: 1440, height: 900 },
