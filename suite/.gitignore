@@ -1,0 +1,7 @@
+node_modules/
+.output/
+.wxt/
+stats.html
+*.log
+tests/e2e/.profile/
+tests/e2e/screenshots/
