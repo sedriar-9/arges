@@ -13,7 +13,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const extPath = resolve(here, '../../.output/chrome-mv3');
+const extPath = resolve(here, '../../ready-to-load');
 const shots = join(here, 'screenshots');
 mkdirSync(shots, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), 'arges-e2e-'));

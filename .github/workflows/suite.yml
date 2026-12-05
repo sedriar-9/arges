@@ -25,6 +25,10 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Committed ready-to-load build matches the source
+        run: |
+          git status --porcelain -- ready-to-load
+          test -z "$(git status --porcelain -- ready-to-load)" || { echo "suite/ready-to-load is out of date. Run 'npm run package' in suite/ and commit."; exit 1; }
       - uses: actions/upload-artifact@v4
         if: always()
         with:

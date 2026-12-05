@@ -23,6 +23,19 @@ product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 * Typed, schema-validated messaging with a fixed command allowlist.
 * Minimal permissions: `storage`, `sidePanel`, `alarms`. See [docs/permissions](docs/permissions/README.md).
 
+## Install (no build needed)
+
+1. Download the repository (green **Code** button → **Download ZIP**) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode** (top right).
+3. Click **Load unpacked** and choose the folder **`suite/ready-to-load`**
+   (the one that contains `manifest.json`, not `suite/` itself).
+4. Pin ARGES from the puzzle-piece menu, click it, then **Open workspace** and
+   create your vault.
+
+To update later, download the new ZIP, replace the folder, and click the reload
+icon on the ARGES card in `chrome://extensions`. Your data stays in Chrome, but
+keep an encrypted backup before updating.
+
 ## Develop
 
 ```bash
@@ -30,6 +43,7 @@ cd suite
 npm install
 npm run dev        # opens Chromium with the extension loaded and live reload
 npm run build      # production build in .output/chrome-mv3
+npm run package    # build and refresh suite/ready-to-load (commit it with your change)
 ```
 
 Load the build by hand: `chrome://extensions` → Developer mode → **Load unpacked**
