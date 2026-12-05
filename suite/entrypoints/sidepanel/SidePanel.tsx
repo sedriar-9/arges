@@ -6,6 +6,9 @@ import { EmptyState, cx } from '../../src/components/ui';
 import { MODULES } from '../../src/modules/registry';
 import { getVault } from '../../src/security/vault';
 import { useTheme } from '../../src/state/theme';
+import { useSelection } from '../../src/state/selection';
+import { ClientPicker } from '../../src/components/ClientPicker';
+import { CopyPanel } from '../../src/components/CopyPanel';
 
 const TABS = [
   { id: 'fill', label: 'Fill', module: 'sheetflow', phase: 2 },
@@ -18,7 +21,8 @@ const TABS = [
 /** Side panel (§2.2). Phase 0 provides the frame, lock state and tabs; tools arrive per phase. */
 export function SidePanel() {
   useTheme();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('fill');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('copy');
+  const [sel, setSel] = useSelection();
   const active = TABS.find((t) => t.id === tab)!;
   const mod = MODULES.find((m) => m.id === active.module)!;
 
@@ -37,7 +41,10 @@ export function SidePanel() {
       </header>
       <VaultGate compact>
         <div className="flex flex-1 flex-col">
-          <div className="border-b border-line bg-surface px-3 py-2 text-meta text-muted">Client: none selected · Site access: not requested</div>
+          <div className="flex flex-col gap-1 border-b border-line bg-surface px-3 py-2">
+            <ClientPicker value={sel.clientId} onChange={(id) => void setSel(id)} label="Client" compact />
+            <p className="text-meta text-muted">Site access: not requested</p>
+          </div>
           <div role="tablist" aria-label="Side panel tools" className="flex border-b border-line bg-surface">
             {TABS.map((t) => (
               <button
@@ -52,10 +59,14 @@ export function SidePanel() {
               </button>
             ))}
           </div>
-          <div role="tabpanel" className="flex-1">
-            <EmptyState icon={mod.icon} title={`${active.label} arrives in Phase ${active.phase}`}>
-              {mod.purpose}
-            </EmptyState>
+          <div role="tabpanel" className="flex-1 p-3">
+            {tab === 'copy' ? (
+              <CopyPanel key={sel.clientId ?? 'none'} clientId={sel.clientId} compact />
+            ) : (
+              <EmptyState icon={mod.icon} title={`${active.label} arrives in Phase ${active.phase}`}>
+                {mod.purpose}
+              </EmptyState>
+            )}
           </div>
           <footer className="border-t border-line bg-surface px-3 py-2 text-center text-meta text-muted">No automatic submission · Local processing</footer>
         </div>

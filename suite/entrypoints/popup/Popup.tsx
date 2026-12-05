@@ -7,6 +7,9 @@ import { MODULES } from '../../src/modules/registry';
 import { getVault } from '../../src/security/vault';
 import { useTheme } from '../../src/state/theme';
 import { useVaultStatus } from '../../src/state/vault';
+import { useSelection } from '../../src/state/selection';
+import { getRepos } from '../../src/repositories/repos';
+import { useEffect, useState } from 'react';
 
 /** Toolbar popup (§2.3): a launcher, 360 × 480. */
 export function Popup() {
@@ -35,7 +38,7 @@ export function Popup() {
         )}
       </header>
 
-      <p className="text-meta text-muted">Current client: none selected</p>
+      <CurrentClient enabled={status === 'unlocked'} />
 
       <nav aria-label="Tools" className="grid grid-cols-3 gap-2">
         {MODULES.map((m) => {
@@ -63,5 +66,24 @@ export function Popup() {
         </Button>
       </div>
     </div>
+  );
+}
+
+function CurrentClient({ enabled }: { enabled: boolean }) {
+  const [sel] = useSelection();
+  const [label, setLabel] = useState<string | null>(null);
+  useEffect(() => {
+    if (!enabled || !sel.clientId) return setLabel(null);
+    getRepos()
+      .getClient(sel.clientId)
+      .then(
+        (c) => setLabel(`${c.data.displayName} · ${c.externalId}`),
+        () => setLabel(null),
+      );
+  }, [enabled, sel.clientId]);
+  return (
+    <p className="truncate text-meta text-muted">
+      Current client: {label ? <span className="font-medium text-ink">{label}</span> : enabled ? 'none selected' : 'unlock to see'}
+    </p>
   );
 }

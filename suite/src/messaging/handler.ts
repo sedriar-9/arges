@@ -1,18 +1,8 @@
 import { browser } from 'wxt/browser';
 import { getVault, type Vault } from '../security/vault';
+import { readSelection, selectClient } from '../state/selection';
 import { RequestSchema, fail, isTrustedSender, ok, type Context, type Response } from './protocol';
 
-const SELECTED = 'context.selection';
-
-interface Selection {
-  clientId: string | null;
-  caseId: string | null;
-}
-
-export async function getSelection(session = browser.storage.session): Promise<Selection> {
-  const s = (await session.get(SELECTED))[SELECTED] as Selection | undefined;
-  return s ?? { clientId: null, caseId: null };
-}
 
 export async function handleMessage(
   raw: unknown,
@@ -30,7 +20,7 @@ export async function handleMessage(
   try {
     switch (req.type) {
       case 'GET_CONTEXT': {
-        const sel = await getSelection(session);
+        const sel = await readSelection(session);
         const ctx: Context = { vault: await vault.status(), selectedClientId: sel.clientId, selectedCaseId: sel.caseId };
         return ok(ctx);
       }
@@ -38,8 +28,7 @@ export async function handleMessage(
         if ((await vault.status()) !== 'unlocked') return fail('LOCKED', 'Unlock the vault first.', true);
         const r = req as { clientId: string | null; caseId: string | null };
         // Switching clients clears any case selection that belonged to the previous one.
-        await session.set({ [SELECTED]: { clientId: r.clientId, caseId: r.clientId ? r.caseId : null } });
-        return ok({ clientId: r.clientId, caseId: r.clientId ? r.caseId : null });
+        return ok(await selectClient(r.clientId, r.caseId, session));
       }
       default:
         return fail('NOT_AVAILABLE', `${req.type} is not available in this version.`);

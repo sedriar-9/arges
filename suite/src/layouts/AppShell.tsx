@@ -1,9 +1,12 @@
-import { CheckSquare, Database, HelpCircle, LayoutDashboard, Lock, Menu, Search, Settings, Users, X } from 'lucide-react';
+import { CheckSquare, Crosshair, Database, HelpCircle, LayoutDashboard, Lock, Menu, Settings, Users, X } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Logo } from '../components/Logo';
 import { cx } from '../components/ui';
 import { MODULES } from '../modules/registry';
-import { Link, usePath } from '../routes/router';
+import { Link, navigate, usePath } from '../routes/router';
+import { ClientPicker } from '../components/ClientPicker';
+import { useSelection } from '../state/selection';
+import { getRepos } from '../repositories/repos';
 import { getVault } from '../security/vault';
 
 const WORKSPACE = [
@@ -80,18 +83,9 @@ export function AppShell({ children, rail }: { children: ReactNode; rail?: React
         </button>
         <Logo />
         <div className="mx-auto hidden w-full max-w-[480px] md:block">
-          <label className="relative block">
-            <span className="sr-only">Search clients, files, actions</span>
-            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
-            <input
-              type="search"
-              placeholder="Search clients, files, actions…"
-              disabled
-              title="Search arrives with client management in Phase 1"
-              className="min-h-10 w-full rounded-control border border-line bg-surface-2 pr-3 pl-9 text-body placeholder:text-muted disabled:cursor-not-allowed"
-            />
-          </label>
+          <ClientPicker value={null} onChange={(id) => id && navigate(`/clients/${id}`)} label="Search clients" hideLabel placeholder="Search clients by name, ID, email, phone…" />
         </div>
+        <CurrentClientChip />
         <div className="ml-auto flex items-center gap-1">
           <a href="https://github.com/sedriar-9/arges/tree/main/suite/docs" target="_blank" rel="noreferrer" className="flex min-h-10 items-center gap-2 rounded-control px-3 hover:bg-surface-2">
             <HelpCircle className="size-[18px]" aria-hidden />
@@ -133,6 +127,34 @@ export function AppShell({ children, rail }: { children: ReactNode; rail?: React
 
         {rail && <aside className="hidden w-[288px] shrink-0 overflow-y-auto border-l border-line bg-surface p-4 xl:block">{rail}</aside>}
       </div>
+    </div>
+  );
+}
+
+/** Shows which client is selected, so sensitive actions are never ambiguous (§3). */
+function CurrentClientChip() {
+  const [sel, setSel] = useSelection();
+  const [name, setName] = useState<string | null>(null);
+  useEffect(() => {
+    if (!sel.clientId) return setName(null);
+    getRepos()
+      .getClient(sel.clientId)
+      .then(
+        (c) => setName(`${c.data.displayName} · ${c.externalId}`),
+        () => void setSel(null),
+      );
+  }, [sel.clientId, setSel]);
+  if (!sel.clientId || !name) return null;
+  return (
+    <div className="hidden items-center gap-1 rounded-full border border-primary/40 bg-primary-soft py-1 pr-1 pl-3 text-meta lg:flex">
+      <Crosshair className="size-3.5 text-primary" aria-hidden />
+      <span className="sr-only">Current client:</span>
+      <Link to={`/clients/${sel.clientId}`} className="max-w-56 truncate font-medium text-primary hover:underline">
+        {name}
+      </Link>
+      <button type="button" onClick={() => void setSel(null)} aria-label="Clear current client" className="cursor-pointer rounded-full p-1 text-muted hover:text-ink">
+        <X className="size-3.5" aria-hidden />
+      </button>
     </div>
   );
 }

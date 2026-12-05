@@ -30,6 +30,7 @@ import { ALL_STORES, CURRENT_SCHEMA_VERSION } from '../repositories/schema';
 import { seal, unseal } from '../repositories/sealed';
 import { logActivity } from '../repositories/activity';
 import { stableStringify } from '../lib/stable';
+import { selectClient } from '../state/selection';
 
 export const BACKUP_FORMAT = 'arges-backup';
 export const BACKUP_FORMAT_VERSION = 1;
@@ -324,4 +325,5 @@ export async function wipeAllData(opts: { db?: ArgesDb; vault?: Vault } = {}): P
     for (const t of db.tables) await t.clear();
   });
   await vault.destroy();
+  await selectClient(null);
 }

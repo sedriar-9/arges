@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "dexie": "^4.4.7",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
