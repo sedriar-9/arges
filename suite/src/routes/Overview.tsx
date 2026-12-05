@@ -7,6 +7,7 @@ import { recentActivity } from '../repositories/activity';
 import { getRepos } from '../repositories/repos';
 import { useAsync } from '../state/useAsync';
 import { navigate } from './router';
+import { readSelection } from '../state/selection';
 
 function StatCard({ label, value, icon: Icon, note }: { label: string; value: string; icon: React.ComponentType<{ className?: string }>; note?: string }) {
   return (
@@ -21,12 +22,25 @@ function StatCard({ label, value, icon: Icon, note }: { label: string; value: st
   );
 }
 
+async function openCurrentCase() {
+  const sel = await readSelection();
+  if (sel.caseId) navigate(`/cases/${sel.caseId}`);
+  else if (sel.clientId) navigate(`/clients/${sel.clientId}`);
+  else navigate('/clients');
+}
+
 const ACTION_LABELS: Record<string, string> = {
   'clients.create': 'Client added',
   'clients.update': 'Client updated',
   'clients.delete': 'Client deleted',
   'cases.create': 'Case added',
   'tasks.create': 'Task added',
+  'tasks.update': 'Task updated',
+  'tasks.complete': 'Task completed',
+  'tasks.delete': 'Task deleted',
+  'cases.update': 'Case updated',
+  'cases.delete': 'Case deleted',
+  'sheetflow.import': 'Spreadsheet imported',
   'backup.export': 'Backup exported',
   'backup.restore': 'Backup restored',
 };
@@ -68,7 +82,7 @@ export function Overview() {
       <Card className="mt-6 p-4">
         <h2 className="mb-3 text-section font-semibold">Quick actions</h2>
         <div className="flex flex-wrap gap-2">
-          <Button disabled title="Arrives in Phase 1">
+          <Button onClick={() => navigate('/clients?new=1')}>
             <UserPlus className="size-4" aria-hidden /> New client
           </Button>
           <Button onClick={() => navigate('/sheetflow')}>
@@ -77,7 +91,7 @@ export function Overview() {
           <Button onClick={() => navigate('/documents')}>
             <FileScan className="size-4" aria-hidden /> Prepare documents
           </Button>
-          <Button onClick={() => navigate('/clients')}>
+          <Button onClick={() => void openCurrentCase()}>
             <FolderOpen className="size-4" aria-hidden /> Open current case
           </Button>
         </div>
@@ -94,8 +108,8 @@ export function Overview() {
               </Button>
             }
           >
-            Client management and spreadsheet import arrive in Phase 1. Meanwhile you can add three synthetic demo clients to explore the
-            workspace. They are clearly labelled and can be removed in Local storage &amp; backup.
+            Add a client, import a spreadsheet with SheetFlow, or add three synthetic demo clients to explore the workspace. Demo clients
+            are clearly labelled and can be removed in Local storage &amp; backup.
           </EmptyState>
           {error && (
             <div className="px-6 pb-6">

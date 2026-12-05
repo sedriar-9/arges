@@ -5,7 +5,7 @@
 import { nowIso, uuid } from '../lib/encoding';
 import { CaseDataSchema, ClientDataSchema, TaskDataSchema, type CaseData, type ClientData, type TaskData } from '../schemas/records';
 import { getVault, type Vault } from '../security/vault';
-import { getDb, type ArgesDb, type CaseRow, type CaseStatus, type ClientRow, type ClientStatus, type TaskRow } from './db';
+import { getDb, type ArgesDb, type CaseRow, type CaseStatus, type ClientRow, type ClientStatus, type TaskRow, type TaskStatus } from './db';
 import { seal, unseal } from './sealed';
 import { logActivity } from './activity';
 
@@ -167,6 +167,44 @@ export class Repositories {
     return Promise.all(rows.map(async (r) => ({ ...strip(r), data: await unseal<CaseData>(key, 'cases', r.id, r.sealed!) })));
   }
 
+  async getCase(id: string): Promise<Case> {
+    const row = await this.db().cases.get(id);
+    if (!row?.sealed) throw new RepositoryError('NOT_FOUND', 'Case not found.');
+    return { ...strip(row), data: await unseal<CaseData>(await this.key(), 'cases', id, row.sealed) };
+  }
+
+  async updateCase(id: string, patch: { data?: Partial<CaseData>; status?: CaseStatus; deadline?: string }): Promise<Case> {
+    const row = await this.db().cases.get(id);
+    if (!row?.sealed) throw new RepositoryError('NOT_FOUND', 'Case not found.');
+    const key = await this.key();
+    const current = await unseal<CaseData>(key, 'cases', id, row.sealed);
+    const data = CaseDataSchema.parse({ ...current, ...patch.data });
+    if (patch.deadline !== undefined && patch.deadline !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(patch.deadline)) {
+      throw new RepositoryError('INVALID', 'Deadline must be a date.');
+    }
+    const next: CaseRow = {
+      ...row,
+      status: patch.status ?? row.status,
+      deadline: patch.deadline ?? row.deadline,
+      portalOrigin: originOf(data.portalUrl),
+      updatedAt: nowIso(),
+    };
+    next.sealed = await seal(key, 'cases', id, data);
+    await this.db().cases.put(next);
+    await logActivity(this.db(), 'cases', 'update', id);
+    return { ...strip(next), data };
+  }
+
+  /** Deletes a case; its tasks stay with the client but lose the case link. */
+  async deleteCase(id: string): Promise<void> {
+    const db = this.db();
+    await db.transaction('rw', [db.cases, db.tasks], async () => {
+      await db.tasks.where('caseId').equals(id).modify({ caseId: '' });
+      await db.cases.delete(id);
+    });
+    await logActivity(db, 'cases', 'delete', id);
+  }
+
   // ---------- tasks ----------
 
   async createTask(input: {
@@ -200,10 +238,29 @@ export class Repositories {
     return { ...strip(row), data };
   }
 
-  async listTasks(): Promise<Task[]> {
+  async listTasks(clientId?: string): Promise<Task[]> {
     const key = await this.key();
-    const rows = await this.db().tasks.toArray();
+    const table = this.db().tasks;
+    const rows = clientId ? await table.where('clientId').equals(clientId).toArray() : await table.toArray();
     return Promise.all(rows.map(async (r) => ({ ...strip(r), data: await unseal<TaskData>(key, 'tasks', r.id, r.sealed!) })));
+  }
+
+  async updateTask(id: string, patch: { data?: Partial<TaskData>; status?: TaskStatus; dueAt?: string }): Promise<Task> {
+    const row = await this.db().tasks.get(id);
+    if (!row?.sealed) throw new RepositoryError('NOT_FOUND', 'Task not found.');
+    const key = await this.key();
+    const current = await unseal<TaskData>(key, 'tasks', id, row.sealed);
+    const data = TaskDataSchema.parse({ ...current, ...patch.data });
+    const next: TaskRow = { ...row, status: patch.status ?? row.status, dueAt: patch.dueAt ?? row.dueAt, updatedAt: nowIso() };
+    next.sealed = await seal(key, 'tasks', id, data);
+    await this.db().tasks.put(next);
+    await logActivity(this.db(), 'tasks', patch.status === 'done' ? 'complete' : 'update', id);
+    return { ...strip(next), data };
+  }
+
+  async deleteTask(id: string): Promise<void> {
+    await this.db().tasks.delete(id);
+    await logActivity(this.db(), 'tasks', 'delete', id);
   }
 
   // ---------- counts for the overview (no decryption needed) ----------

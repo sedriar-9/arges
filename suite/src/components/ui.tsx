@@ -217,3 +217,96 @@ export function formatBytes(n: number): string {
   }
   return `${v.toFixed(v < 10 ? 1 : 0)} ${units[i]}`;
 }
+
+export function SelectField({
+  label,
+  hint,
+  className,
+  children,
+  ...rest
+}: React.SelectHTMLAttributes<HTMLSelectElement> & { label: string; hint?: string }) {
+  const id = useId();
+  return (
+    <div className={cx('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className="text-body font-medium">
+        {label}
+      </label>
+      <select id={id} {...rest} className="min-h-10 rounded-control border border-line bg-surface px-3 text-body text-ink">
+        {children}
+      </select>
+      {hint && <p className="text-meta text-muted">{hint}</p>}
+    </div>
+  );
+}
+
+export function TextArea({ label, className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+  const id = useId();
+  return (
+    <div className={cx('flex flex-col gap-1', className)}>
+      <label htmlFor={id} className="text-body font-medium">
+        {label}
+      </label>
+      <textarea id={id} rows={4} {...rest} className="rounded-control border border-line bg-surface px-3 py-2 text-body text-ink" />
+    </div>
+  );
+}
+
+/** General modal built on <dialog>. */
+export function Modal({ open, title, onClose, children, wide }: { open: boolean; title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      onCancel={(e) => {
+        e.preventDefault();
+        onClose();
+      }}
+      aria-labelledby={titleId}
+      className={cx('m-auto max-h-[90vh] rounded-card border border-line bg-surface p-0 text-ink backdrop:bg-black/40', wide ? 'w-[min(760px,calc(100vw-32px))]' : 'w-[min(520px,calc(100vw-32px))]')}
+    >
+      {open && (
+        <div className="flex flex-col gap-4 p-6">
+          <h2 id={titleId} className="text-section font-semibold">
+            {title}
+          </h2>
+          {children}
+        </div>
+      )}
+    </dialog>
+  );
+}
+
+export function Tabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (t: T) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+      {tabs.map((t) => (
+        <button
+          key={t.id}
+          role="tab"
+          type="button"
+          aria-selected={value === t.id}
+          onClick={() => onChange(t.id)}
+          className={cx('min-h-10 cursor-pointer border-b-2 px-3 whitespace-nowrap', value === t.id ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted hover:text-ink')}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export const CASE_STATUS_LABELS: Record<string, string> = {
+  draft: 'Draft',
+  in_progress: 'In progress',
+  submitted: 'Submitted',
+  awaiting: 'Awaiting decision',
+  decided: 'Decided',
+  closed: 'Closed',
+};

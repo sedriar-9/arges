@@ -8,11 +8,12 @@ Keep this list in sync with `src/repositories/schema.ts` and `src/repositories/d
 | clients | `id`, `externalId`, `status`, `createdAt`, `updatedAt`, `source` | Unique agency ID lookup; counts of active clients; demo marker. Names, contact details and notes are sealed. |
 | cases | `id`, `clientId`, `status`, `deadline` (date), `portalOrigin`, timestamps, `source` | Open-case counts, deadline ordering, offering the case on its portal's site. Only the origin is kept (e.g. `https://apply.example.edu`), never the full URL. Institution, reference, checklist and notes are sealed. |
 | tasks | `id`, `clientId`, `caseId`, `dueAt`, `status`, timestamps, `source` | Due-today counts. Title and notes are sealed. |
+| imports | `id`, `state`, `createdAt`, `counts` (rows created/merged/skipped), `mappingId` | Recent-imports list. The file name and created client IDs are sealed. Imported files themselves are never stored. |
 | activity | `module`, `action`, `entityId`, `outcome`, `timestamp` | Contains no client data by design. |
 | settings | `key`, `value` | Vault metadata (wrapped key, KDF params) and non-sensitive preferences. |
 | jobs | `kind`, `state`, `progress`, `updatedAt` | Progress of long OCR/PDF/import work. |
 
-Stores used in later phases (documents, extractedFields, imports,
+Stores used in later phases (documents, extractedFields,
 fieldTemplates, checks, workspaces, watchRules, watchEvents, replyTemplates,
 sops, mailLinks) have their indexes defined in the schema; their plaintext
 fields will be documented here in the phase that starts writing them.

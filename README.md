@@ -12,7 +12,8 @@ No student passwords and no paid services. _Made by [Arges](https://argesbd.com)
 
 > **Also in this repository:** [`suite/`](suite/) holds the **ARGES Agency Suite**,
 > a separate local-first Chrome extension with nine agency tools. See
-> [suite/README.md](suite/README.md).
+> [suite/README.md](suite/README.md). To install it, load the folder
+> **`suite/ready-to-load`** with *Load unpacked* in `chrome://extensions`.
 
 ---
 

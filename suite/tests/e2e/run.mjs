@@ -7,13 +7,13 @@
  * Screenshots go to tests/e2e/screenshots/.
  */
 import { chromium } from 'playwright';
-import { mkdtempSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = dirname(fileURLToPath(import.meta.url));
-const extPath = resolve(here, '../../.output/chrome-mv3');
+const extPath = resolve(here, '../../ready-to-load');
 const shots = join(here, 'screenshots');
 mkdirSync(shots, { recursive: true });
 const profile = mkdtempSync(join(tmpdir(), 'arges-e2e-'));
@@ -142,6 +142,66 @@ try {
   await page.goto(`${base}/app.html#/clients`);
   await page.getByText('Amira Example').waitFor();
   check((await page.locator('tbody tr').count()) === 3, 'restore brought all three clients back into the new vault');
+
+  // ---------- Phase 1: import, copy, client switching ----------
+  // Headless Chromium cannot grant clipboard access to extension origins, so
+  // record what the page writes instead of reading the OS clipboard.
+  await ctx.addInitScript(() => {
+    window.__copied = [];
+    navigator.clipboard.writeText = async (t) => {
+      window.__copied.push(t);
+    };
+  });
+  const lastCopied = (p) => p.evaluate(() => window.__copied.at(-1));
+  const csv = join(profile, 'students.csv');
+  writeFileSync(csv, 'Student ID,Full Name,DOB,Passport No,Mobile\n00123,Rahim Testcase,03/04/2002,A0012345,01712000000\n00124,Zoë Ünal,25/12/2001,,\n');
+  await page.goto(`${base}/app.html#/sheetflow`);
+  await page.getByLabel('Spreadsheet file').setInputFiles(csv);
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByText('How are dates written in “DOB”?').waitFor();
+  check(await page.getByRole('button', { name: 'Preview import' }).isDisabled(), 'ambiguous dates block the import until an order is chosen');
+  await page.getByLabel('Day first (25/03/2003)').check();
+  await page.getByRole('button', { name: 'Preview import' }).click();
+  await page.getByRole('button', { name: 'Import 2 clients' }).waitFor();
+  await page.screenshot({ path: join(shots, '12-import-preview.png'), fullPage: true });
+  await page.getByRole('button', { name: 'Import 2 clients' }).click();
+  await page.getByText('Import complete').waitFor();
+  check(true, 'CSV import committed');
+
+  await page.goto(`${base}/app.html#/clients`);
+  await page.getByLabel('Search', { exact: true }).fill('00123');
+  await page.getByRole('link', { name: 'Rahim Testcase' }).click();
+  await page.getByRole('button', { name: 'Set as current client' }).click();
+  await page.getByRole('tab', { name: 'Data' }).click();
+  await page.getByText('2002-04-03').or(page.getByText('Apr 3, 2002')).first().waitFor();
+  check(true, 'date read day-first and leading-zero ID kept');
+  await page.mouse.move(0, 0);
+  await page.screenshot({ path: join(shots, '13-client-detail.png') });
+
+  await page.goto(`${base}/app.html#/smartcopy`);
+  await page.reload(); // hash navigation does not reload; apply the clipboard recorder
+  await page.getByRole('button', { name: 'Copy Phone' }).click();
+  const clip = await lastCopied(page);
+  check(clip === '01712000000', 'copied phone keeps its leading zero');
+  check((await page.getByText('•••••345').count()) === 1, 'passport number masked until revealed');
+  await page.getByRole('button', { name: 'Reveal Passport number' }).click();
+  await page.getByText('A0012345').waitFor();
+  await page.screenshot({ path: join(shots, '14-smartcopy.png'), fullPage: true });
+
+  // Switch client: revealed values must not carry over.
+  await page.getByRole('combobox', { name: 'Current client' }).click();
+  await page.getByRole('combobox', { name: 'Current client' }).fill('Amira');
+  await page.getByRole('option', { name: /Amira Example/ }).click();
+  await page.getByText('DEMO-0001').first().waitFor();
+  check((await page.getByText('A0012345').count()) === 0 && (await page.getByText('•••••234').count()) === 1, 'switching client hides the previous client’s data and re-masks');
+  await page.getByRole('button', { name: 'Copy Client ID' }).click();
+  check((await lastCopied(page)) === 'DEMO-0001', 'copy uses the newly selected client');
+
+  await other.reload();
+  await other.getByRole('tab', { name: 'Copy' }).click();
+  await other.getByRole('button', { name: 'Copy Client ID' }).waitFor();
+  check((await other.getByText('Amira Example').count()) > 0, 'side panel follows the current client');
+  await other.screenshot({ path: join(shots, '15-sidepanel-copy.png') });
 
   // Dark mode and narrow layout render.
   await page.goto(`${base}/app.html#/settings`);

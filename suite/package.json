@@ -11,11 +11,13 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "wxt build && node tests/e2e/run.mjs",
-    "postinstall": "wxt prepare"
+    "test:e2e": "npm run package && node tests/e2e/run.mjs",
+    "postinstall": "wxt prepare",
+    "package": "wxt build && node scripts/copy-build.mjs"
   },
   "dependencies": {
     "dexie": "^4.4.7",
+    "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
