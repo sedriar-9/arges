@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Example University – Application</title></head>
+<body>
+<!-- Synthetic test portal 1: plain labelled form, DD/MM/YYYY placeholders, excluded fields. -->
+<h1>Example University application</h1>
+<form id="app" action="/never" method="post">
+  <input type="hidden" name="csrf" value="token-123">
+  <p><label for="fullName">Full name (as in passport) *</label> <input id="fullName" name="fullName" required></p>
+  <p><label for="dob">Date of birth</label> <input id="dob" name="dob" placeholder="DD/MM/YYYY"></p>
+  <p><label for="nat">Nationality</label>
+    <select id="nat" name="nationality">
+      <option value="">Choose…</option>
+      <option value="KE">Kenyan</option>
+      <option value="NP">Nepali</option>
+      <option value="BD">Bangladeshi</option>
+    </select></p>
+  <p><label for="passport">Passport number</label> <input id="passport" name="passport_no"></p>
+  <p><label for="pexp">Passport expiry date</label> <input id="pexp" name="passport_expiry" placeholder="dd/mm/yyyy"></p>
+  <p><label for="email">Email address</label> <input id="email" type="email" name="email"></p>
+  <p><label for="pw">Create a password</label> <input id="pw" type="password" name="password"></p>
+  <p><label for="otp">Verification code</label> <input id="otp" name="otp" autocomplete="one-time-code"></p>
+  <p><label for="card">Card number</label> <input id="card" name="cardnumber" autocomplete="cc-number"></p>
+  <div class="g-recaptcha" data-sitekey="x"><input id="cap" name="captcha_answer" aria-label="Captcha answer"></div>
+  <p style="display:none"><label for="secret">Internal</label> <input id="secret" name="internal_note"></p>
+  <p><label for="hobby">Favourite hobby</label> <input id="hobby" name="hobby"></p>
+  <button type="submit">Submit application</button>
+</form>
+<script>
+  window.__submitted = false;
+  document.getElementById('app').addEventListener('submit', function (e) { e.preventDefault(); window.__submitted = true; });
+</script>
+</body>
+</html>
