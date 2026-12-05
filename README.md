@@ -10,6 +10,10 @@ full email text.
 
 No student passwords and no paid services. _Made by [Arges](https://argesbd.com)._
 
+> **Also in this repository:** [`suite/`](suite/) holds the **ARGES Agency Suite**,
+> a separate local-first Chrome extension with nine agency tools. See
+> [suite/README.md](suite/README.md).
+
 ---
 
 ## The four parts
