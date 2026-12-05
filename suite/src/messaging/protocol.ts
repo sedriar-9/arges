@@ -3,8 +3,10 @@
  * with Zod, checked against the command allowlist and the sender, and answered
  * with { ok: true, data } or { ok: false, error: { code, message, retryable } }.
  *
- * Phase 0 implements GET_CONTEXT and SELECT_CLIENT. The rest are reserved so
- * the allowlist is fixed up front; they answer NOT_AVAILABLE until their phase.
+ * The background implements GET_CONTEXT and SELECT_CLIENT. Form scan, preview
+ * and fill (Phase 2) run between the side panel and the injected page script
+ * (src/modules/fill/page.ts) with a per-injection nonce, so the background
+ * answers NOT_AVAILABLE for those. The rest arrive in their phase.
  */
 import { z } from 'zod';
 
@@ -52,7 +54,7 @@ export const fail = (code: ErrorCode, message: string, retryable = false): Respo
   error: { code, message, retryable },
 });
 
-/** Accepts only messages from this extension's own pages (no content scripts in Phase 0). */
+/** Accepts only messages from this extension's own pages. The form scanner in web pages never messages the background. */
 export function isTrustedSender(sender: { id?: string; url?: string; tab?: unknown }, extensionId: string, extensionOrigin: string): boolean {
   if (sender.id !== extensionId) return false;
   return typeof sender.url === 'string' && sender.url.startsWith(extensionOrigin);

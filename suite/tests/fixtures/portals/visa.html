@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Visa Portal (test) – Personal details</title></head>
+<body>
+<!-- Synthetic test portal 2: framework-style controlled inputs, autocomplete hints, aria-labelledby, type=date. -->
+<h1>Personal details</h1>
+<div id="root"></div>
+<script>
+  // A tiny "controlled component" store: like React, it only keeps values it saw through input events,
+  // and re-renders from its own state on blur. A plain el.value write without events would be lost.
+  window.__submitted = false;
+  var state = { given: '', family: '', birth: '', phone: '', email: '', address: '' };
+  var root = document.getElementById('root');
+  root.innerHTML =
+    '<form id="f">' +
+    '<span id="l-given">Given names</span><input id="given-x91" autocomplete="given-name" aria-labelledby="l-given"><br>' +
+    '<span id="l-family">Surname</span><input id="family-x91" autocomplete="family-name" aria-labelledby="l-family"><br>' +
+    '<label>Date of birth <input type="date" name="birth" id="birth"></label><br>' +
+    '<label>Mobile number <input type="tel" name="mobile" id="mobile"></label><br>' +
+    '<label>Email <input type="email" name="emailAddress" id="emailAddress" autocomplete="email"></label><br>' +
+    '<label>Home address <textarea name="homeAddress" id="homeAddress"></textarea></label><br>' +
+    '<button type="submit">Continue</button>' +
+    '</form>';
+  var map = { 'given-x91': 'given', 'family-x91': 'family', birth: 'birth', mobile: 'phone', emailAddress: 'email', homeAddress: 'address' };
+  root.addEventListener('input', function (e) { var k = map[e.target.id]; if (k) state[k] = e.target.value; });
+  root.addEventListener('blur', function (e) { var k = map[e.target.id]; if (k) e.target.value = state[k]; }, true);
+  document.getElementById('f').addEventListener('submit', function (e) { e.preventDefault(); window.__submitted = true; });
+  window.__state = state;
+</script>
+</body>
+</html>

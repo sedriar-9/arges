@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Recruit Co (test) – Candidate form</title></head>
+<body>
+<!-- Synthetic test portal 3: no for= labels, wrapped labels, name-only fields, prefilled field, unmatched select. -->
+<h1>Candidate form</h1>
+<form id="cand">
+  <div><input name="first_name" placeholder="First name"></div>
+  <div><input name="last_name" placeholder="Last name"></div>
+  <label>Highest qualification <input name="qualification"></label>
+  <label>Course applied for <input name="course" value="Prefilled by recruiter"></label>
+  <label>Travel document <input name="travelDoc"></label>
+  <label>Country of citizenship
+    <select name="citizenship"><option value="">-</option><option>India</option><option>Ghana</option></select>
+  </label>
+  <label>Upload CV <input type="file" name="cv"></label>
+  <label>Notes <textarea name="notes"></textarea></label>
+  <input type="submit" value="Send">
+</form>
+<iframe title="chat" srcdoc="<input name='x'>"></iframe>
+<script>
+  window.__submitted = false;
+  document.getElementById('cand').addEventListener('submit', function (e) { e.preventDefault(); window.__submitted = true; });
+</script>
+</body>
+</html>

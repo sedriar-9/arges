@@ -11,9 +11,10 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "npm run package && node tests/e2e/run.mjs",
+    "test:e2e": "npm run package && wxt build --mode e2e && node tests/e2e/run.mjs && node tests/e2e/fill.mjs",
     "postinstall": "wxt prepare",
-    "package": "wxt build && node scripts/copy-build.mjs"
+    "package": "wxt build && node scripts/copy-build.mjs",
+    "build:e2e": "wxt build --mode e2e"
   },
   "dependencies": {
     "dexie": "^4.4.7",

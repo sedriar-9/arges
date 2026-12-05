@@ -4,23 +4,36 @@ ARGES asks for the fewest Chrome permissions each phase needs. Permissions are
 added in the phase that uses them, and host access is always *optional*: the
 user grants it per site, at the moment it is needed.
 
-## Phase 0 (current)
+## Current (Phase 2)
 
 | Permission | Why |
 |---|---|
 | `storage` | `chrome.storage.session` holds the unlocked vault key in memory (never on disk) so every ARGES page shares one unlock. `chrome.storage.local` holds non-sensitive preferences such as the theme. |
 | `sidePanel` | The side panel UI (§2.2). |
 | `alarms` | A once-a-minute check that locks the vault after the idle timeout. |
+| `activeTab` | Chrome gives ARGES temporary access to the tab the user is on only after they click the ARGES toolbar button or press its shortcut (Alt+Shift+A) there. Access ends when the tab navigates away. |
+| `scripting` | Injects the form scanner into that one tab when the user presses **Scan** in the side panel. Nothing is injected into any page otherwise; there is no declared content script. |
+| optional host permissions `https://*/*`, `http://*/*` | Never granted at install. The side panel offers **Always allow ARGES on this site**, which asks Chrome for that one origin (e.g. `https://apply.example.edu/*`). Allowed sites are listed, and can be removed, under SheetFlow → Form templates. |
 
-Not requested: host permissions, `<all_urls>`, `tabs`, `scripting`, `activeTab`,
-`notifications`, `tabGroups`, `downloads`, `nativeMessaging`. The workspace finds
-its own tab with `runtime.getContexts` (Chrome 116+), so it does not need `tabs`.
+Not requested: `<all_urls>` at install, `tabs`, `notifications`, `tabGroups`,
+`downloads`, `nativeMessaging`. The workspace finds its own tab with
+`runtime.getContexts` (Chrome 116+), so it does not need `tabs`.
+
+What the scanner may do on a page: read the structure and labels of visible
+inputs, selects and textareas; write values the user ticked in the preview,
+with normal input/change events; read back values for a DocMatch check. It
+never reads or writes password, hidden, file, one-time-code, CAPTCHA or payment
+fields, never clicks buttons, never submits, and answers only messages from
+ARGES carrying the nonce set when it was injected.
+
+The e2e build (`npm run build:e2e`, used only by `tests/e2e/fill.mjs`) adds a
+host permission for `http://127.0.0.1/*` so tests can run without a permission
+prompt. It is never committed to `ready-to-load/`.
 
 ## Planned
 
 | Phase | Permission | Use |
 |---|---|---|
-| 2 | `activeTab`, `scripting`; optional host permissions per portal | Scan and fill a form on the tab the user is on, after they click. |
 | 4 | `tabGroups` | DeskFlow restores a client's tabs as a group. |
 | 5 | `notifications`; optional host permissions | PortalWatch alerts on monitored pages the user approved. |
 | 5 | (none extra) `tabs.captureVisibleTab` under `activeTab` | ProcessBook screenshots, only on explicit user action. |

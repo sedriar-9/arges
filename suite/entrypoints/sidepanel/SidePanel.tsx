@@ -9,6 +9,8 @@ import { useTheme } from '../../src/state/theme';
 import { useSelection } from '../../src/state/selection';
 import { ClientPicker } from '../../src/components/ClientPicker';
 import { CopyPanel } from '../../src/components/CopyPanel';
+import { FillPanel } from '../../src/components/FillPanel';
+import { CheckPanel } from '../../src/components/CheckPanel';
 
 const TABS = [
   { id: 'fill', label: 'Fill', module: 'sheetflow', phase: 2 },
@@ -18,10 +20,10 @@ const TABS = [
   { id: 'reply', label: 'Reply', module: 'replyflow', phase: 4 },
 ] as const;
 
-/** Side panel (§2.2). Phase 0 provides the frame, lock state and tabs; tools arrive per phase. */
+/** Side panel (§2.2): Fill, Copy and Check work now; Watch and Reply arrive in later phases. */
 export function SidePanel() {
   useTheme();
-  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('copy');
+  const [tab, setTab] = useState<(typeof TABS)[number]['id']>('fill');
   const [sel, setSel] = useSelection();
   const active = TABS.find((t) => t.id === tab)!;
   const mod = MODULES.find((m) => m.id === active.module)!;
@@ -43,7 +45,6 @@ export function SidePanel() {
         <div className="flex flex-1 flex-col">
           <div className="flex flex-col gap-1 border-b border-line bg-surface px-3 py-2">
             <ClientPicker value={sel.clientId} onChange={(id) => void setSel(id)} label="Client" compact />
-            <p className="text-meta text-muted">Site access: not requested</p>
           </div>
           <div role="tablist" aria-label="Side panel tools" className="flex border-b border-line bg-surface">
             {TABS.map((t) => (
@@ -62,6 +63,10 @@ export function SidePanel() {
           <div role="tabpanel" className="flex-1 p-3">
             {tab === 'copy' ? (
               <CopyPanel key={sel.clientId ?? 'none'} clientId={sel.clientId} compact />
+            ) : tab === 'fill' ? (
+              <FillPanel key={sel.clientId ?? 'none'} clientId={sel.clientId} />
+            ) : tab === 'check' ? (
+              <CheckPanel key={sel.clientId ?? 'none'} clientId={sel.clientId} />
             ) : (
               <EmptyState icon={mod.icon} title={`${active.label} arrives in Phase ${active.phase}`}>
                 {mod.purpose}

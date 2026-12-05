@@ -11,6 +11,7 @@ import { ImportFileError, columnName, type Workbook } from '../modules/sheetflow
 import { getRepos } from '../repositories/repos';
 import { useAsync } from '../state/useAsync';
 import { Link } from './router';
+import { SiteTemplates } from '../components/SiteTemplates';
 
 type Step = 'file' | 'sheet' | 'map' | 'review' | 'done';
 const STEPS: { id: Step; label: string }[] = [
@@ -444,7 +445,8 @@ export function SheetFlow() {
           </table>
         )}
       </Card>
-      <p className="mt-2 text-meta text-muted">Filling web forms from client data arrives in Phase 2. Imported files themselves are not stored.</p>
+      <p className="mt-2 text-meta text-muted">Imported files themselves are not stored.</p>
+      <SiteTemplates />
     </>
   );
 }

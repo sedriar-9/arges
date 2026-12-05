@@ -5,8 +5,41 @@ recruitment agencies, sharing one encrypted local database and one client list.
 Local-first: no hosted database, paid AI or OCR service is needed. The full
 product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
-> Status: **Phase 1**. Clients, cases, tasks, SheetFlow spreadsheet import and
-> SmartCopy are usable. The other tools show which phase delivers them.
+> Status: **Phase 2**. Clients, cases, tasks, SheetFlow import and form fill,
+> SmartCopy and DocMatch basic checks are usable. The other tools show which
+> phase delivers them.
+
+## What Phase 2 adds
+
+* **Form fill (side panel → Fill)**: open a form, choose the client, press
+  **Scan this page**. ARGES lists the visible inputs, selects and textareas it
+  can fill, matched by autocomplete hints, field names and labels, and shows the
+  value it would write. Dates are written only in a format the page states
+  (placeholder such as DD/MM/YYYY, or a date input) or that you choose; select
+  options must match exactly; names are never split; fields that already hold a
+  value are not replaced unless ticked. Password, hidden, file, one-time-code,
+  CAPTCHA and payment fields and embedded frames are never touched. **Fill**
+  writes only the ticked fields with normal input/change events, then checks
+  each value stuck. ARGES never submits. A reload or navigation invalidates the
+  preview.
+* **Teach fields / site templates**: map any field to a client field (and pick
+  a date format), then **Save mapping for this site**. The template (origin +
+  path pattern, selector, label, field, format, version) is reused for every
+  client. If the page later changes (field gone or label changed) ARGES warns
+  and stops auto-filling those fields until you save again. Templates and
+  allowed sites are listed under SheetFlow → Form templates.
+* **Site access**: ARGES reaches a page only after you click its toolbar button
+  (or Alt+Shift+A) on it and open the sidebar, or after you choose **Always
+  allow ARGES on this site**. See [docs/permissions](docs/permissions/README.md).
+* **DocMatch basic rules (side panel → Check, and /docmatch)**: compares the
+  profile with the values on the open form (whitespace/case normalized text,
+  exact passport number, dates read in the page's format), a configurable
+  passport validity window (default 6 months) and the agency's required fields.
+  Statuses: match, mismatch, missing, uncertain, not checked. A missing source is
+  "not checked", never a pass. **Resolve manually** records a reason and time;
+  it carries forward only while the compared values stay the same. **Export
+  report** writes a CSV for one client with the rule version and form page.
+  Document comparison arrives with DocReady in Phase 3.
 
 ## What Phase 1 adds
 
@@ -91,10 +124,19 @@ Phase 1 exit gate: **import** (`tests/unit/sheetflow-*.test.ts`,
 `tests/integration/import-commit.test.ts`), **copy** and **client switching**
 (`tests/unit/smartcopy.test.ts`), plus the e2e import → select → copy → switch flow.
 
+Phase 2 exit gate: safe preview/fill on three fixture portals with no submit
+(`tests/fixtures/portals/`: a labelled university form, a framework-style visa
+form with controlled inputs, a recruitment form with name-only fields and a
+changed version for drift). Unit: `tests/unit/fill.test.ts`,
+`tests/unit/docmatch.test.ts`; integration: `tests/integration/fill-checks.test.ts`;
+real Chromium: `tests/e2e/fill.mjs` (scan, fill, no submit, page reload blocks
+fill, teach and reuse for another client, drift, Check with manual resolution).
+
 ## Layout
 
 ```
-entrypoints/   background.ts, app/ (workspace), popup/, sidepanel/
+entrypoints/   background.ts, app/ (workspace), popup/, sidepanel/,
+               fill.content.ts (form scanner, injected on demand only)
 src/           components, layouts, routes, state, schemas, repositories,
                security (crypto, vault), backup, messaging, fixtures, modules
 tests/         unit, integration, e2e
