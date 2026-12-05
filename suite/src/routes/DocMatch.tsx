@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { ClientPicker } from '../components/ClientPicker';
 import { CheckResults, CheckSummary } from '../components/CheckResults';
 import { Button, Card, EmptyState, Notice, PageHeader, TextField, formatDateTime } from '../components/ui';
-import { getChecks, type Check } from '../modules/docmatch/checks';
+import { documentObservations, getChecks, type Check } from '../modules/docmatch/checks';
 import { RULE_VERSION, reportCsv, runChecks, type CheckSettings } from '../modules/docmatch/rules';
 import { getRepos, type Client } from '../repositories/repos';
 import { CANONICAL_FIELDS } from '../schemas/records';
@@ -30,8 +30,8 @@ export function DocMatch() {
             Open the filled form, open the ARGES side panel and use the Check tab. It reads the page values and saves the result here.
           </Notice>
           <Notice tone="warning" title="What this does not do">
-            DocMatch checks consistency only. It does not judge authenticity, fraud or eligibility, and it never changes the profile or the form. Document
-            comparisons arrive with DocReady in Phase 3.
+            DocMatch checks consistency only. It does not judge authenticity, fraud or eligibility, and it never changes the profile, the documents or the
+            form. Document values come from passports read with SmartCopy; OCR values nobody has confirmed are never counted as a match.
           </Notice>
         </div>
       </div>
@@ -63,7 +63,7 @@ function ClientChecks({ clientId }: { clientId: string | null }) {
     if (!client) return;
     setBusy(true);
     try {
-      const results = runChecks({ data: client.data, externalId: client.externalId, form: null, settings: await getChecks().settings() });
+      const results = runChecks({ data: client.data, externalId: client.externalId, form: null, documents: await documentObservations(client.id), settings: await getChecks().settings() });
       const c = await getChecks().save({ clientId: client.id, results, source: null });
       setChecks((cs) => [c, ...cs]);
       setCurrent(c);
@@ -92,7 +92,7 @@ function ClientChecks({ clientId }: { clientId: string | null }) {
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" busy={busy} onClick={() => void runProfile()}>
-          Run profile check
+          Check profile and documents
         </Button>
         <Button onClick={exportReport} disabled={!current}>
           <Download className="size-4" aria-hidden /> Export report
@@ -104,7 +104,7 @@ function ClientChecks({ clientId }: { clientId: string | null }) {
         <>
           <p className="text-meta text-muted">
             Checked {formatDateTime(current.createdAt)} · rules {current.ruleVersion}
-            {current.source ? ` · page ${current.source.origin}${current.source.path}` : ' · profile only'}
+            {current.source ? ` · page ${current.source.origin}${current.source.path}` : ' · profile and documents'}
           </p>
           <CheckSummary check={current} />
           <CheckResults check={current} onChange={update} />

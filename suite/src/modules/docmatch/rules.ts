@@ -95,50 +95,84 @@ export function todayIso(now = new Date()): string {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
 }
 
+/** A value read from a client document (OCR), for the "Document" column. */
+export interface DocumentObservation {
+  target: Target;
+  /** Normalized (ISO for dates). */
+  value: string;
+  documentName: string;
+  /** False while the OCR value has not been verified by a check digit or accepted by a person. */
+  trusted: boolean;
+}
+
+type Cmp = { status: CheckStatus; detail: string };
+
+function compareForm(target: Target, data: ClientData, profile: string | null, obs: FormObservation): Cmp {
+  const formVal = obs.value.trim();
+  if (!profile && !formVal) return { status: 'not_checked', detail: 'Empty in the profile and on the page.' };
+  if (!profile) return { status: 'missing', detail: 'The page has a value but the client profile does not.' };
+  if (!formVal) return { status: 'missing', detail: 'Not filled in on the page.' };
+  if (isDateTarget(target, data)) {
+    const iso = formValueToIso(formVal, obs.transform);
+    if (!iso) return { status: 'uncertain', detail: 'The date on the page could not be read without guessing its format.' };
+    return iso === profile ? { status: 'match', detail: 'Same date on the page.' } : { status: 'mismatch', detail: `The page date reads as ${iso}.` };
+  }
+  return compareText(target, profile, formVal);
+}
+
+function compareDocument(target: Target, data: ClientData, profile: string | null, doc: DocumentObservation): Cmp {
+  const where = `in ${doc.documentName}`;
+  if (!profile) return { status: 'missing', detail: `The document has a value but the client profile does not (${where}).` };
+  let c: Cmp;
+  if (isDateTarget(target, data)) c = doc.value === profile ? { status: 'match', detail: `Same date ${where}.` } : { status: 'mismatch', detail: `The document date is ${doc.value} (${where}).` };
+  else {
+    const t = compareText(target, profile, doc.value);
+    c = { status: t.status, detail: `${t.detail.replace(/\.$/, '')} (${where}).` };
+  }
+  // OCR that nobody has confirmed never counts as a pass.
+  if (!doc.trusted && c.status === 'match') return { status: 'uncertain', detail: `Matches, but the document value was read by OCR and not verified (${where}).` };
+  if (!doc.trusted && c.status === 'mismatch') return { status: 'mismatch', detail: `${c.detail} The OCR reading was not verified, so check the document itself.` };
+  return c;
+}
+
+const RANK: Record<CheckStatus, number> = { mismatch: 4, uncertain: 3, missing: 2, match: 1, not_checked: 0 };
+
 export function runChecks(input: {
   data: ClientData;
   externalId: string;
   form: FormObservation[] | null;
+  documents?: DocumentObservation[] | null;
   settings: CheckSettings;
   today?: string;
 }): RuleResult[] {
   const { data, externalId, form, settings } = input;
+  const documents = input.documents ?? null;
   const today = input.today ?? todayIso();
   const out: RuleResult[] = [];
 
-  // 1. Field consistency: profile vs form (documents arrive with DocReady).
+  // 1. Field consistency: profile vs form page vs documents.
   const targets: Target[] = [...CANONICAL_FIELDS.map((f) => f.key as Target), ...(data.custom ?? []).map((c) => `custom:${c.key}`)];
-  for (const obs of form ?? []) if (!targets.includes(obs.target)) targets.push(obs.target);
+  for (const obs of [...(form ?? []), ...(documents ?? [])]) if (!targets.includes(obs.target)) targets.push(obs.target);
   for (const target of targets) {
     const profile = rawValue(target, data, externalId).trim() || null;
     const obs = form?.find((o) => o.target === target);
-    if (!profile && !obs) continue;
+    const doc = documents?.find((o) => o.target === target);
+    if (!profile && !obs && !doc) continue;
     const label = targetLabel(target, data);
     const formVal = obs ? obs.value.trim() || null : null;
-    const base = { id: `field:${target}`, kind: 'field' as const, target, label, profile, document: null, form: formVal, fp: `${profile ?? ''}|${formVal ?? ''}` };
-    if (!obs) {
-      out.push({ ...base, status: 'not_checked', severity: 'info', detail: form ? 'This field was not found on the page.' : 'No form page was checked.' });
+    const docVal = doc ? doc.value || null : null;
+    const base = { id: `field:${target}`, kind: 'field' as const, target, label, profile, document: docVal, form: formVal, fp: `${profile ?? ''}|${formVal ?? ''}|${docVal ?? ''}` };
+    const parts: Cmp[] = [];
+    if (obs) parts.push(compareForm(target, data, profile, obs));
+    if (doc) parts.push(compareDocument(target, data, profile, doc));
+    if (!parts.length) {
+      out.push({ ...base, status: 'not_checked', severity: 'info', detail: form || documents ? 'Not found on the page or in the client’s documents.' : 'No form page or document was checked.' });
       continue;
     }
-    if (!profile) {
-      out.push({ ...base, status: 'missing', severity: 'warning', detail: 'The page has a value but the client profile does not.' });
-      continue;
-    }
-    if (!formVal) {
-      out.push({ ...base, status: 'missing', severity: 'warning', detail: 'Not filled in on the page.' });
-      continue;
-    }
-    if (isDateTarget(target, data)) {
-      const iso = formValueToIso(formVal, obs.transform);
-      if (!iso) {
-        out.push({ ...base, status: 'uncertain', severity: 'warning', detail: 'The date on the page could not be read without guessing its format.' });
-        continue;
-      }
-      out.push({ ...base, status: iso === profile ? 'match' : 'mismatch', severity: iso === profile ? 'info' : 'error', detail: iso === profile ? 'Same date.' : `The page date reads as ${iso}.` });
-      continue;
-    }
-    const c = compareText(target, profile, formVal);
-    out.push({ ...base, ...c, severity: c.status === 'match' ? 'info' : c.status === 'uncertain' ? 'warning' : 'error' });
+    const worst = parts.reduce((a, b) => (RANK[b.status] > RANK[a.status] ? b : a));
+    const detail = parts.map((p) => p.detail).join(' ');
+    const severity: Severity = worst.status === 'match' || worst.status === 'not_checked' ? 'info' : worst.status === 'mismatch' ? 'error' : 'warning';
+    out.push({ ...base, status: worst.status, severity, detail });
   }
 
   // 2. Passport validity window (agency setting, not a statement of visa law).

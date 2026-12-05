@@ -67,6 +67,21 @@ export interface JobRow {
   updatedAt: string;
 }
 
+export type DocumentCategory = 'passport' | 'transcript' | 'certificate' | 'offer' | 'photo' | 'other' | 'unsorted';
+export interface DocumentRow extends BaseRow {
+  clientId: string;
+  caseId: string;
+  category: DocumentCategory;
+  createdAt: string;
+  source?: 'demo' | 'user';
+}
+/** Encrypted file contents, keyed by the document id. */
+export interface DocumentBlobRow {
+  id: string;
+  clientId: string;
+  sealedBlob: SealedBox;
+}
+
 /** Rows for stores whose modules arrive in later phases. */
 export type GenericRow = BaseRow & Record<string, unknown>;
 
@@ -77,7 +92,7 @@ export class ArgesDb extends Dexie {
   activity!: Table<ActivityRow, string>;
   settings!: Table<SettingRow, string>;
   jobs!: Table<JobRow, string>;
-  documents!: Table<GenericRow, string>;
+  documents!: Table<DocumentRow, string>;
   extractedFields!: Table<GenericRow, string>;
   imports!: Table<GenericRow, string>;
   fieldTemplates!: Table<GenericRow, string>;
@@ -88,6 +103,7 @@ export class ArgesDb extends Dexie {
   replyTemplates!: Table<GenericRow, string>;
   sops!: Table<GenericRow, string>;
   mailLinks!: Table<GenericRow, string>;
+  documentBlobs!: Table<DocumentBlobRow, string>;
 
   constructor(name = DEFAULT_DB_NAME, migrations: Migration[] = MIGRATIONS) {
     super(name);

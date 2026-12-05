@@ -62,6 +62,13 @@ export const MIGRATIONS: Migration[] = [
         });
     },
   },
+  {
+    version: 3,
+    description: 'DocReady: encrypted document contents in their own store, so listing documents never loads file bytes.',
+    stores: {
+      documentBlobs: 'id, clientId',
+    },
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

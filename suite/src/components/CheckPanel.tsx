@@ -1,7 +1,7 @@
 import { ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { getRepos, type Client } from '../repositories/repos';
-import { getChecks, type Check } from '../modules/docmatch/checks';
+import { documentObservations, getChecks, type Check } from '../modules/docmatch/checks';
 import { runChecks } from '../modules/docmatch/rules';
 import { observeForm, scanForClient } from '../modules/fill/workflow';
 import { CheckResults, CheckSummary } from './CheckResults';
@@ -40,7 +40,7 @@ export function CheckPanel({ clientId }: { clientId: string | null }) {
         form = await observeForm(ps);
         source = { origin: ps.scan.origin, path: ps.scan.path, title: ps.scan.title };
       }
-      const results = runChecks({ data: client.data, externalId: client.externalId, form, settings: await getChecks().settings() });
+      const results = runChecks({ data: client.data, externalId: client.externalId, form, documents: await documentObservations(client.id), settings: await getChecks().settings() });
       setCheck(await getChecks().save({ clientId: client.id, results, source }));
     } catch (e) {
       setError(errorText(e));
