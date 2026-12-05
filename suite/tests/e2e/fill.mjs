@@ -178,7 +178,7 @@ try {
   await app.screenshot({ path: join(shots, '25-templates.png'), fullPage: true });
   await app.goto(`${base}/app.html#/docmatch`);
   await app.getByRole('heading', { name: 'DocMatch' }).waitFor();
-  await app.getByRole('button', { name: 'Run profile check' }).click();
+  await app.getByRole('button', { name: 'Check profile and documents' }).click();
   await app.getByLabel('Check summary').waitFor();
   await app.screenshot({ path: join(shots, '26-docmatch.png'), fullPage: true });
   check(true, 'DocMatch page runs a profile check');

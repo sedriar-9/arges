@@ -11,7 +11,7 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "npm run package && wxt build --mode e2e && node tests/e2e/run.mjs && node tests/e2e/fill.mjs",
+    "test:e2e": "npm run package && wxt build --mode e2e && node tests/e2e/run.mjs && node tests/e2e/fill.mjs && node tests/e2e/docs.mjs",
     "postinstall": "wxt prepare",
     "package": "wxt build && node scripts/copy-build.mjs",
     "build:e2e": "wxt build --mode e2e"
@@ -20,8 +20,11 @@
     "dexie": "^4.4.7",
     "jszip": "^3.10.2",
     "lucide-react": "^1.88.0",
+    "pdf-lib": "1.17.1",
+    "pdfjs-dist": "5.4.149",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tesseract.js": "7.0.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

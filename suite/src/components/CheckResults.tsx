@@ -83,6 +83,7 @@ export function CheckResults({ check, onChange, compact }: { check: Check; onCha
                     <p className="text-meta text-muted">
                       Profile: {show(r, r.profile)}
                       {r.kind === 'field' && <> · Page: {show(r, r.form)}</>}
+                      {r.document !== null && <> · Document: {show(r, r.document)}</>}
                     </p>
                   </div>
                   <StatusBadge status={r.status} resolved={!!o} />
@@ -91,7 +92,7 @@ export function CheckResults({ check, onChange, compact }: { check: Check; onCha
                 <div className="grid grid-cols-[minmax(10rem,1.2fr)_1fr_0.8fr_1fr_auto] items-start gap-x-3">
                   <span className="font-medium">{r.label}</span>
                   <span className="break-words">{show(r, r.profile)}</span>
-                  <span className="text-muted">Not checked</span>
+                  <span className={r.document === null ? 'text-muted' : 'break-words'}>{r.document === null ? (r.kind === 'field' ? 'Not checked' : '—') : show(r, r.document)}</span>
                   <span className="break-words">{r.kind === 'field' ? show(r, r.form) : '—'}</span>
                   <StatusBadge status={r.status} resolved={!!o} />
                 </div>

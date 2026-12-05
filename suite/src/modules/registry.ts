@@ -107,4 +107,4 @@ export const MODULES: ModuleInfo[] = [
   },
 ];
 
-export const CURRENT_PHASE = 2;
+export const CURRENT_PHASE = 3;

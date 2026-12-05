@@ -10,11 +10,14 @@ Keep this list in sync with `src/repositories/schema.ts` and `src/repositories/d
 | tasks | `id`, `clientId`, `caseId`, `dueAt`, `status`, timestamps, `source` | Due-today counts. Title and notes are sealed. |
 | imports | `id`, `state`, `createdAt`, `counts` (rows created/merged/skipped), `mappingId` | Recent-imports list. The file name and created client IDs are sealed. Imported files themselves are never stored. |
 | activity | `module`, `action`, `entityId`, `outcome`, `timestamp` | Contains no client data by design. |
-| settings | `key`, `value` | Vault metadata (wrapped key, KDF params) and non-sensitive preferences. |
+| settings | `key`, `value` | Vault metadata (wrapped key, KDF params) and non-sensitive preferences, including `docready.checklists` (checklist templates: institution, required categories, naming pattern, formats, limits; no client data). |
 | fieldTemplates | `id`, `origin`, `pathPattern`, `version`, `mappings` (page selector, page label, target field name such as `birthDate`, date format), `verifiedAt`, timestamps | Site templates must be found by origin before the vault data is used, and they are shared by every client. They hold no client values and no client IDs, but they do show which portals the agency has taught ARGES. |
 | checks | `id`, `clientId`, `caseId`, `ruleVersion`, `createdAt` | Listing a client's DocMatch checks. Results, compared values, the form page address and manual resolutions with reasons are sealed. |
+| documents | `id`, `clientId`, `caseId`, `category` (passport, transcript, …), `createdAt`, `source` | DocReady lists and checklist status. File name, export name, type, size, page count, SHA-256, signature flag and derivation history are sealed. The `sha256` index exists in the schema but is not written in plaintext; duplicates are found after decryption. |
+| documentBlobs | `id`, `clientId` | The file bytes themselves, sealed as one box per document (AAD `arges:documentBlobs:<id>:blob`). Kept apart from `documents` so a list never loads file contents. Deleting a client deletes these too. |
+| extractedFields | `id`, `clientId`, `documentId`, `fieldKey` (e.g. `passportNumber`), `reviewState` (needs_review, verified, accepted) | Which OCR values still need review. The values read, confidence and the document name are sealed. |
 | jobs | `kind`, `state`, `progress`, `updatedAt` | Progress of long OCR/PDF/import work. |
 
-Stores used in later phases (documents, extractedFields, workspaces, watchRules, watchEvents, replyTemplates,
+Stores used in later phases (workspaces, watchRules, watchEvents, replyTemplates,
 sops, mailLinks) have their indexes defined in the schema; their plaintext
 fields will be documented here in the phase that starts writing them.

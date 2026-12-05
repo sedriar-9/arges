@@ -121,8 +121,21 @@ export function ClientDetail({ id }: { id: string }) {
         {tab === 'cases' && <CasesTab clientId={client.id} cases={cases} onChange={data.reload} />}
         {tab === 'documents' && (
           <Card>
-            <EmptyState icon={FileScan} title="Documents arrive in Phase 3">
-              DocReady will store and check this client's files here.
+            <EmptyState
+              icon={FileScan}
+              title="Documents"
+              action={
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    void setSel(client.id).then(() => navigate('/documents'));
+                  }}
+                >
+                  Open in DocReady
+                </Button>
+              }
+            >
+              This client's files are kept encrypted in DocReady, where you can check them against a checklist, fix them and export them.
             </EmptyState>
           </Card>
         )}

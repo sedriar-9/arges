@@ -5,9 +5,43 @@ recruitment agencies, sharing one encrypted local database and one client list.
 Local-first: no hosted database, paid AI or OCR service is needed. The full
 product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
-> Status: **Phase 2**. Clients, cases, tasks, SheetFlow import and form fill,
-> SmartCopy and DocMatch basic checks are usable. The other tools show which
-> phase delivers them.
+> Status: **Phase 3**. Clients, cases, tasks, SheetFlow import and form fill,
+> SmartCopy, DocMatch, DocReady and local passport OCR are usable. The other
+> tools show which phase delivers them.
+
+## What Phase 3 adds
+
+* **DocReady (/documents, or a client's Documents tab → Open in DocReady)**:
+  drop PDFs and images for the current client. Each file is checked on its own
+  (type by content, not extension; 25 MB and 300-page limits; encrypted, corrupt
+  and empty files rejected with a reason) and stored encrypted. Duplicates are
+  spotted by SHA-256. A category is suggested from the file name and can be
+  changed. Tools: merge to PDF / images to PDF, rotate, extract or reorder
+  pages, resize, compress (warns first; signed PDFs are flagged because any
+  change breaks the signature). **Originals are never changed**: every tool
+  saves a new document that records what it was made from.
+* **Checklists**: a checklist per institution lists required categories, the
+  naming pattern (e.g. `{family}_{given}_{category}`), allowed formats and size
+  and page limits. DocReady shows what is missing or too large, and proposes
+  export names (duplicates get `_2`, `_3`). **Export ZIP** writes the selected
+  client's files with those names plus a `manifest.txt` (checklist status and
+  SHA-256 of each file).
+* **Passport OCR (SmartCopy → Read a passport, or DocReady → Read passport)**:
+  reads the machine-readable zone and printed fields on this computer with a
+  bundled Tesseract engine. Values whose MRZ check digit agrees are marked
+  *verified*; anything flagged, repaired or unchecked is marked *review* and is
+  never ticked for you. You edit, tick and save the values you accept; the
+  original reading is kept beside your edit. Reading can be cancelled.
+* **DocMatch documents column**: checks now compare the profile with the values
+  read from documents. A value still awaiting review can never count as a match.
+
+The OCR engine (MRZ parser, deskew and image clean-up, printed-field reader)
+comes from the agency's earlier IVAC Autofiller Pro v4.8 extension, with its
+logging removed and its assets bundled. Language data: `eng` from
+tessdata_fast (Apache-2.0) and `mrz` from DoubangoTelecom (BSD-3); provenance
+and hashes are in `assets/ocr-languages/README.md`. Limits: printed-field
+reading is tuned for Bangladeshi passport layouts (the MRZ works for any ICAO
+passport), and there is no manual crop yet.
 
 ## What Phase 2 adds
 
@@ -39,7 +73,6 @@ product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
   "not checked", never a pass. **Resolve manually** records a reason and time;
   it carries forward only while the compared values stay the same. **Export
   report** writes a CSV for one client with the rule version and form page.
-  Document comparison arrives with DocReady in Phase 3.
 
 ## What Phase 1 adds
 
@@ -131,6 +164,16 @@ changed version for drift). Unit: `tests/unit/fill.test.ts`,
 `tests/unit/docmatch.test.ts`; integration: `tests/integration/fill-checks.test.ts`;
 real Chromium: `tests/e2e/fill.mjs` (scan, fill, no submit, page reload blocks
 fill, teach and reuse for another client, drift, Check with manual resolution).
+
+Phase 3 exit gate: **corrupt/large files** (`tests/unit/docready.test.ts`:
+type sniffing, size/page limits, encrypted/corrupt/empty PDFs, PDF operations
+and naming), **low-confidence OCR** (`tests/unit/ocr-mrz.test.ts`: check-digit
+failures and repairs are never marked verified; review values never pre-ticked)
+and **output validation** (`tests/integration/documents.test.ts`: export holds
+only the selected client's files with a correct manifest, derived documents keep
+originals, cascade delete, OCR → profile → DocMatch). Real Chromium:
+`tests/e2e/docs.mjs` (offline OCR of a synthetic passport with cancel, corrupt
+file rejection, merge, ZIP export, DocMatch document match).
 
 ## Layout
 

@@ -4,7 +4,7 @@ ARGES asks for the fewest Chrome permissions each phase needs. Permissions are
 added in the phase that uses them, and host access is always *optional*: the
 user grants it per site, at the moment it is needed.
 
-## Current (Phase 2)
+## Current (Phase 3)
 
 | Permission | Why |
 |---|---|
@@ -14,6 +14,15 @@ user grants it per site, at the moment it is needed.
 | `activeTab` | Chrome gives ARGES temporary access to the tab the user is on only after they click the ARGES toolbar button or press its shortcut (Alt+Shift+A) there. Access ends when the tab navigates away. |
 | `scripting` | Injects the form scanner into that one tab when the user presses **Scan** in the side panel. Nothing is injected into any page otherwise; there is no declared content script. |
 | optional host permissions `https://*/*`, `http://*/*` | Never granted at install. The side panel offers **Always allow ARGES on this site**, which asks Chrome for that one origin (e.g. `https://apply.example.edu/*`). Allowed sites are listed, and can be removed, under SheetFlow → Form templates. |
+
+Phase 3 (DocReady and OCR) adds **no permissions**. It changes one thing in the
+manifest: the extension pages' Content Security Policy is
+`script-src 'self' 'wasm-unsafe-eval'; object-src 'self'`. `wasm-unsafe-eval`
+lets Chrome compile the bundled Tesseract WebAssembly; it does not allow `eval`
+of JavaScript or any remote script. The OCR worker, engine and language data
+(`ocr/` in the build) and the PDF.js worker are all files inside the extension.
+Nothing is fetched from a CDN, and documents never leave the device. Exports
+are ordinary browser downloads, so `downloads` is not requested.
 
 Not requested: `<all_urls>` at install, `tabs`, `notifications`, `tabGroups`,
 `downloads`, `nativeMessaging`. The workspace finds its own tab with

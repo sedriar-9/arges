@@ -9,6 +9,7 @@ import { CaseDetail } from './routes/CaseDetail';
 import { SheetFlow } from './routes/SheetFlow';
 import { SmartCopy } from './routes/SmartCopy';
 import { DocMatch } from './routes/DocMatch';
+import { DocReady } from './routes/DocReady';
 import { ModulePage } from './routes/ModulePage';
 import { Overview, OverviewRail } from './routes/Overview';
 import { RouterProvider, match, usePath } from './routes/router';
@@ -25,6 +26,7 @@ function Routes() {
   const kase = match('/cases/:id', path);
   if (kase) return <AppShell><CaseDetail key={kase.id} id={kase.id!} /></AppShell>;
   if (path === '/sheetflow') return <AppShell><SheetFlow /></AppShell>;
+  if (path === '/documents') return <AppShell><DocReady /></AppShell>;
   if (path === '/docmatch') return <AppShell><DocMatch /></AppShell>;
   if (path === '/smartcopy') return <AppShell><SmartCopy /></AppShell>;
   if (path === '/tasks') return <AppShell><Tasks /></AppShell>;

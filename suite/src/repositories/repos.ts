@@ -24,6 +24,7 @@ export const CLIENT_OWNED_STORES = [
   'cases',
   'tasks',
   'documents',
+  'documentBlobs',
   'extractedFields',
   'checks',
   'workspaces',

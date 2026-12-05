@@ -122,3 +122,10 @@ export function getChecks(): Checks {
   shared ??= new Checks();
   return shared;
 }
+
+/** The latest OCR value per field from the client's documents, for the Document column. */
+export async function documentObservations(clientId: string): Promise<import('./rules').DocumentObservation[]> {
+  const { getExtracted } = await import('../ocr/extracted');
+  const latest = await getExtracted().latestByField(clientId);
+  return [...latest.values()].map((v) => ({ target: v.fieldKey, value: v.value, documentName: v.documentName, trusted: v.reviewState !== 'needs_review' }));
+}
