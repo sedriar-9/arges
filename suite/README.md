@@ -5,9 +5,35 @@ recruitment agencies, sharing one encrypted local database and one client list.
 Local-first: no hosted database, paid AI or OCR service is needed. The full
 product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
-> Status: **Phase 4**. Clients, cases, tasks, SheetFlow import and form fill,
-> SmartCopy, DocMatch, DocReady, local passport OCR, DeskFlow and ReplyFlow are
-> usable. The other tools show which phase delivers them.
+> Status: **Phase 5**. Every tool except Relay is usable: clients, cases,
+> tasks, SheetFlow, SmartCopy, DocMatch, DocReady with local passport OCR,
+> DeskFlow, ReplyFlow, ProcessBook and PortalWatch.
+
+## What Phase 5 adds
+
+* **PortalWatch (side panel → Watch, and /portalwatch)**: open a client's
+  portal page, press **Pick the status area** and click the status text. ARGES
+  previews the text it will compare (times and dates ignored by default) and
+  saves a rule for that client and case. While that page is open in a tab and
+  ARGES is unlocked, it reads the area at the chosen interval (15 minutes by
+  default, never more than once a minute per site, less often after failures).
+  A real change creates one alert (toolbar badge, and a Chrome notification if
+  you allowed it) with before/after text and a suggested case status, which is
+  applied only if you click it. "Login required", "Area not found", "Page not
+  open", "Stale" and "Paused" are shown as such and never counted as a change.
+  ARGES never opens, reloads, logs in to or submits a page, and nothing is
+  checked while Chrome is closed: it is not a 24/7 service.
+* **ProcessBook (side panel → Record, and /processbook)**: record a guide on
+  one tab. Pages you open, buttons and links you click and which fields you
+  fill in become steps ("Fill in “Email”"); typed values are never recorded and
+  password, one-time-code, card and hidden fields are skipped entirely. Pause
+  stops recording. **Add screenshot** (after a one-time warning) opens a
+  redaction editor with form fields already blacked out; drag to black out
+  more. Only the redacted copy is kept, and Cancel keeps nothing. In
+  ProcessBook, edit, reorder and annotate steps, add redacted images,
+  duplicate, make a new version, preview, and export a ZIP (JSON for import,
+  Markdown, a self-contained HTML page you can print to PDF, and images) or
+  Markdown alone. Imports are validated and links re-cleaned.
 
 ## What Phase 4 adds
 
@@ -197,6 +223,17 @@ changed version for drift). Unit: `tests/unit/fill.test.ts`,
 `tests/unit/docmatch.test.ts`; integration: `tests/integration/fill-checks.test.ts`;
 real Chromium: `tests/e2e/fill.mjs` (scan, fill, no submit, page reload blocks
 fill, teach and reuse for another client, drift, Check with manual resolution).
+
+Phase 5 exit gate: **consent/redaction** (`tests/unit/processbook.test.ts`:
+no values and no password/OTP/card fields in steps, escaped exports;
+`tests/integration/processbook.test.ts`: sealed guides and images, PNG/JPEG
+only, export → import round trip), **pause, stale status and throttling**
+(`tests/unit/portalwatch.test.ts`, `tests/integration/portalwatch.test.ts`:
+one alert per change, timestamps ignored, login/missing area never a change,
+paused rules never read, per-site gap, backoff, stale). Real Chromium:
+`tests/e2e/flow5.mjs` (pick area, change → one alert → proposed status, login
+and redesign pages, pause; record with pause, screenshot cancel, redacted
+pixels verified in the exported image, import round trip).
 
 Phase 4 exit gate: **restore** (`tests/unit/deskflow.test.ts`: correct
 group, unrelated tabs untouched, closed or dragged-out tabs reopened without

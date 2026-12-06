@@ -69,6 +69,13 @@ export const MIGRATIONS: Migration[] = [
       documentBlobs: 'id, clientId',
     },
   },
+  {
+    version: 4,
+    description: 'ProcessBook: redacted step screenshots, encrypted, in their own store.',
+    stores: {
+      sopImages: 'id, sopId',
+    },
+  },
 ];
 
 export const CURRENT_SCHEMA_VERSION = MIGRATIONS[MIGRATIONS.length - 1]!.version;

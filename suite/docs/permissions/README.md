@@ -4,7 +4,7 @@ ARGES asks for the fewest Chrome permissions each phase needs. Permissions are
 added in the phase that uses them, and host access is always *optional*: the
 user grants it per site, at the moment it is needed.
 
-## Current (Phase 4)
+## Current (Phase 5)
 
 | Permission | Why |
 |---|---|
@@ -15,6 +15,7 @@ user grants it per site, at the moment it is needed.
 | `scripting` | Injects the form scanner into that one tab when the user presses **Scan** in the side panel. Nothing is injected into any page otherwise; there is no declared content script. |
 | `tabGroups` | DeskFlow reopens a client's saved links as one named tab group. It only creates and names groups; it never closes, moves or reloads other tabs. No install warning. |
 | optional `tabs` | Never granted at install. Asked for only when the user chooses DeskFlow → **Save open tabs**, so ARGES can list the addresses and titles of open tabs for the user to pick from. Chrome shows it as "Read your browsing history". Without it, links can still be added by address and restored. Remove it at any time in Chrome's extension details. |
+| optional `notifications` | Never granted at install. Asked for when the user saves a PortalWatch rule with "Show a Chrome notification" ticked. The notification names the rule only, never the new status text. Without it, changes still show on the toolbar badge and in PortalWatch. |
 | optional host permissions `https://*/*`, `http://*/*` | Never granted at install. The side panel offers **Always allow ARGES on this site**, which asks Chrome for that one origin (e.g. `https://apply.example.edu/*`). Allowed sites are listed, and can be removed, under SheetFlow → Form templates. |
 
 Phase 3 (DocReady and OCR) adds **no permissions**. It changes one thing in the
@@ -32,6 +33,20 @@ the toolbar button, or a site the user allowed), runs one function that puts
 the reviewed text into the open compose box, and returns. It never presses
 Enter, clicks Send or reads the conversation.
 
+Phase 5 uses only permissions already listed:
+
+* **PortalWatch** needs the site permission for the portal (asked when a rule
+  is saved). The background alarm that already runs once a minute then looks
+  for a tab where that page is open and reads the text of the chosen area with
+  one injected function. It never opens, reloads or logs in to a page, never
+  reads form values, and stops while the vault is locked.
+* **ProcessBook** injects its recorder only after the user presses **Record**
+  in the side panel, and asks for the site permission so the recording can
+  follow the user to the next page. Screenshots use
+  `tabs.captureVisibleTab`, which Chrome allows only right after the user
+  clicked the ARGES button on that tab (`activeTab`); otherwise ARGES asks the
+  user to click it. Only the redacted copy is kept.
+
 Not requested: `<all_urls>` at install, `tabs` at install, `notifications`,
 `downloads`, `nativeMessaging`. The workspace finds its own tab with
 `runtime.getContexts` (Chrome 116+), so it does not need `tabs`.
@@ -44,15 +59,14 @@ fields, never clicks buttons, never submits, and answers only messages from
 ARGES carrying the nonce set when it was injected.
 
 The e2e build (`npm run build:e2e`, used only by `tests/e2e/fill.mjs`) adds a
-host permission for `http://127.0.0.1/*` and the `tabs` permission so tests can
-run without a permission prompt. It is never committed to `ready-to-load/`.
+host permission for `http://127.0.0.1/*`, `<all_urls>` (screenshots without a
+toolbar click) and the `tabs` permission so tests can run without a permission
+prompt, and lowers PortalWatch's per-site gap from 60 s to 1 s. It is never committed to `ready-to-load/`.
 
 ## Planned
 
 | Phase | Permission | Use |
 |---|---|---|
-| 5 | `notifications`; optional host permissions | PortalWatch alerts on monitored pages the user approved. |
-| 5 | (none extra) `tabs.captureVisibleTab` under `activeTab` | ProcessBook screenshots, only on explicit user action. |
 | 6 | optional host permission for the Relay server | Relay connector, only if the user connects it. |
 
 Every change to this list must update this file and the e2e check that asserts

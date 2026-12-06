@@ -18,10 +18,13 @@ Keep this list in sync with `src/repositories/schema.ts` and `src/repositories/d
 | extractedFields | `id`, `clientId`, `documentId`, `fieldKey` (e.g. `passportNumber`), `reviewState` (needs_review, verified, accepted) | Which OCR values still need review. The values read, confidence and the document name are sealed. |
 | workspaces | `id`, `clientId`, `caseId`, `archived`, `updatedAt` | DeskFlow lists. Workspace name, links (address, title, category), notes, status note and last-opened time are sealed. Links are saved with sign-in tokens, session ids and passwords removed unless the user reviewed and kept them. |
 | replyTemplates | `id`, `title`, `category`, `version`, `subject`, `body`, `updatedAt`, `history` (last 10 versions), `builtIn` | Agency wording with `{{variables}}`; holds no client data. Drafts written for clients are never stored. |
+| watchRules | `id`, `clientId`, `caseId`, `origin`, `enabled`, `interval`, `lastChecked`, `nextEligibleAt`, `health` | Scheduling checks before anything is decrypted, and the rules table. The page address (tokens stripped), page area, name, ignore rules, baseline and last text are sealed. |
+| watchEvents | `id`, `ruleId`, `observedAt`, `acknowledgedAt` | Counting unreviewed changes for the toolbar badge. The before/after text and suggested status are sealed. Only the last 20 per rule are kept. |
+| sops | `id`, `version`, `updatedAt` | ProcessBook library order. Title, tags, owner, description and steps are sealed. Steps never contain typed values. |
+| sopImages | `id`, `sopId` | Redacted screenshots, sealed as one box each (AAD `arges:sopImages:<id>:blob`). Unredacted captures are never stored. |
 | jobs | `kind`, `state`, `progress`, `updatedAt` | Progress of long OCR/PDF/import work. |
 
-Stores used in later phases (watchRules, watchEvents,
-sops, mailLinks) have their indexes defined in the schema; their plaintext
+Stores used in later phases (mailLinks) have their indexes defined in the schema; their plaintext
 fields will be documented here in the phase that starts writing them.
 
 Outside IndexedDB, `chrome.storage.session` (memory only, cleared when Chrome

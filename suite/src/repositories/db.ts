@@ -82,6 +82,13 @@ export interface DocumentBlobRow {
   sealedBlob: SealedBox;
 }
 
+/** A redacted ProcessBook screenshot (PNG), encrypted. Originals are never stored. */
+export interface SopImageRow {
+  id: string;
+  sopId: string;
+  sealedBlob: SealedBox;
+}
+
 /** Rows for stores whose modules arrive in later phases. */
 export type GenericRow = BaseRow & Record<string, unknown>;
 
@@ -104,6 +111,7 @@ export class ArgesDb extends Dexie {
   sops!: Table<GenericRow, string>;
   mailLinks!: Table<GenericRow, string>;
   documentBlobs!: Table<DocumentBlobRow, string>;
+  sopImages!: Table<SopImageRow, string>;
 
   constructor(name = DEFAULT_DB_NAME, migrations: Migration[] = MIGRATIONS) {
     super(name);
