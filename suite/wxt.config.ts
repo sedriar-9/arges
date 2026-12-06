@@ -37,10 +37,11 @@ export default defineConfig({
     // tabs (read other tabs' addresses) is asked for only when the user
     // chooses DeskFlow → Save open tabs. The e2e build has it up front because
     // tests cannot click Chrome's permission prompt.
-    optional_permissions: ['tabs'],
+    optional_permissions: ['tabs', 'notifications'],
     optional_host_permissions: ['https://*/*', 'http://*/*'],
     // The e2e test build is allowed on the local fixture server only.
-    ...(mode === 'e2e' ? { host_permissions: ['http://127.0.0.1/*'] } : {}),
+    // <all_urls> only so tests can take a screenshot without clicking the toolbar button (activeTab).
+    ...(mode === 'e2e' ? { host_permissions: ['http://127.0.0.1/*', '<all_urls>'] } : {}),
     action: { default_title: 'ARGES Agency Suite' },
     // OCR runs Tesseract as WebAssembly; no other script source is allowed.
     content_security_policy: { extension_pages: "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'" },

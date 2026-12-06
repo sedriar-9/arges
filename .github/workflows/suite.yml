@@ -29,6 +29,15 @@ jobs:
         run: |
           git status --porcelain -- ready-to-load
           test -z "$(git status --porcelain -- ready-to-load)" || { echo "suite/ready-to-load is out of date. Run 'npm run package' in suite/ and commit."; exit 1; }
+      - name: Release ZIP of the ready-to-load build
+        run: |
+          v=$(node -p "require('./package.json').version")
+          (cd ready-to-load && zip -qr "../arges-agency-suite-$v.zip" .)
+          echo "RELEASE_ZIP=arges-agency-suite-$v.zip" >> "$GITHUB_ENV"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arges-agency-suite-release
+          path: suite/${{ env.RELEASE_ZIP }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

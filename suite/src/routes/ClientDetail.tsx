@@ -9,6 +9,8 @@ import { getRepos } from '../repositories/repos';
 import { useAsync } from '../state/useAsync';
 import { useSelection } from '../state/selection';
 import { Link, navigate } from './router';
+import { getMailItems } from '../modules/relay/mail';
+import { gmailLink } from '../modules/relay/gmail';
 
 type Tab = 'overview' | 'cases' | 'documents' | 'data' | 'communications' | 'tasks' | 'activity';
 const TABS: { id: Tab; label: string }[] = [
@@ -41,7 +43,7 @@ export function ClientDetail({ id }: { id: string }) {
   return (
     <>
       <p className="mb-2 text-meta">
-        <Link to="/clients" className="text-primary hover:underline">
+        <Link to="/clients" className="text-primary underline underline-offset-2">
           Clients
         </Link>{' '}
         / {client.externalId}
@@ -197,11 +199,7 @@ export function ClientDetail({ id }: { id: string }) {
           </Card>
         )}
         {tab === 'communications' && (
-          <Card>
-            <EmptyState icon={Mail} title="Communications arrive with ReplyFlow and Relay">
-              Drafted messages (Phase 4) and linked emails (Phase 6) will be listed here.
-            </EmptyState>
-          </Card>
+          <ClientMail clientId={client.id} />
         )}
         {tab === 'tasks' && (
           <Card className="p-4">
@@ -352,6 +350,55 @@ function ActivityTab({ ids }: { ids: string[] }) {
               </td>
             </tr>
           ))}
+        </tbody>
+      </table>
+    </Card>
+  );
+}
+
+/** Emails linked to this client (Relay, spec §4.1). */
+function ClientMail({ clientId }: { clientId: string }) {
+  const mail = useAsync(() => getMailItems().listForClient(clientId), [clientId]);
+  if (!mail.data) return <Spinner label="Loading email" />;
+  if (!mail.data.length)
+    return (
+      <Card>
+        <EmptyState icon={Mail} title="No linked email" action={<Button onClick={() => navigate('/relay')}>Open Relay</Button>}>
+          Save an email from Gmail with the side panel, or connect Relay, then link it to this client. Drafts are written in ReplyFlow.
+        </EmptyState>
+      </Card>
+    );
+  return (
+    <Card className="overflow-x-auto">
+      <table className="w-full min-w-[640px] text-body" aria-label="Linked email">
+        <thead>
+          <tr className="border-b border-line text-left text-meta text-muted">
+            <th className="p-3">Date</th>
+            <th className="p-3">From</th>
+            <th className="p-3">Subject</th>
+            <th className="p-3">Mailbox</th>
+            <th className="p-3"><span className="sr-only">Open</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {mail.data.map((m) => {
+            const href = gmailLink(m.accountEmail, m.messageId);
+            return (
+              <tr key={m.id} className="border-b border-line align-top">
+                <td className="p-3 whitespace-nowrap">{formatDateTime(m.date || m.importedAt)}</td>
+                <td className="p-3">{m.fromName || m.fromEmail || '—'}</td>
+                <td className="p-3">{m.subject || '(no subject)'}</td>
+                <td className="p-3 text-meta">{m.accountEmail}</td>
+                <td className="p-3 text-right">
+                  {href && (
+                    <a className="underline" href={href} target="_blank" rel="noopener noreferrer">
+                      Open in Gmail
+                    </a>
+                  )}
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </Card>

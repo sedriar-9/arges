@@ -2,7 +2,7 @@
   "name": "arges-agency-suite",
   "description": "ARGES Agency Suite: a local-first Chrome extension with nine tools for education, immigration and recruitment agencies.",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.9.0",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -11,7 +11,7 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "npm run package && wxt build --mode e2e && node tests/e2e/run.mjs && node tests/e2e/fill.mjs && node tests/e2e/docs.mjs && node tests/e2e/flow4.mjs",
+    "test:e2e": "npm run package && wxt build --mode e2e && node tests/e2e/run.mjs && node tests/e2e/fill.mjs && node tests/e2e/docs.mjs && node tests/e2e/flow4.mjs && node tests/e2e/flow5.mjs && node tests/e2e/flow6.mjs && node tests/e2e/a11y.mjs",
     "postinstall": "wxt prepare",
     "package": "wxt build && node scripts/copy-build.mjs",
     "build:e2e": "wxt build --mode e2e"
@@ -33,6 +33,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@wxt-dev/module-react": "^1.2.2",
+    "axe-core": "^4.14.1",
     "fake-indexeddb": "^6.2.9",
     "jsdom": "^31.0.1",
     "playwright": "^1.63.0",

@@ -110,11 +110,8 @@ describe('encrypted backup and restore (Phase 0 exit gate)', () => {
 
     const target = freshEnv();
     await target.vault.create(PASS, { iterations: TEST_ITERATIONS });
-    // Two clients with the same externalId? No: break the unique mailLinks index instead.
-    payload.stores.mailLinks = [
-      { id: 'm1', clientId: '', caseId: '', accountRef: 'a', messageRef: 'x' },
-      { id: 'm2', clientId: '', caseId: '', accountRef: 'a', messageRef: 'x' },
-    ];
+    // A row without a primary key cannot be written, after the clients were.
+    payload.stores.tasks = [...(payload.stores.tasks ?? []), { clientId: '', caseId: '', data: { title: 'no id' } }];
     await expect(applyRestore(payload, 'replace', opts(target))).rejects.toThrow();
     expect(await target.db.clients.count()).toBe(0);
     expect(await target.db.mailLinks.count()).toBe(0);

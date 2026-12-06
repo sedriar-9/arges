@@ -60,11 +60,11 @@ export function CaseDetail({ id }: { id: string }) {
   return (
     <>
       <p className="mb-2 text-meta">
-        <Link to="/clients" className="text-primary hover:underline">
+        <Link to="/clients" className="text-primary underline underline-offset-2">
           Clients
         </Link>{' '}
         /{' '}
-        <Link to={`/clients/${client.id}`} className="text-primary hover:underline">
+        <Link to={`/clients/${client.id}`} className="text-primary underline underline-offset-2">
           {client.data.displayName}
         </Link>{' '}
         / Case

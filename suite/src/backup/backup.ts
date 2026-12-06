@@ -13,7 +13,7 @@
  * on another computer.
  */
 import { z } from 'zod';
-import { fromBase64, nowIso, sha256Hex, toBase64, utf8 } from '../lib/encoding';
+import { fromBase64, nowIso, randomBytes, sha256Hex, toBase64, utf8 } from '../lib/encoding';
 import {
   CryptoError,
   KDF_DEFAULT_ITERATIONS,
@@ -38,7 +38,15 @@ const BACKUP_AAD = utf8.encode('arges-backup-v1');
 
 /** Stores that are not backed up: transient job state. Vault metadata is skipped separately. */
 const EXCLUDED_STORES = new Set(['jobs']);
-const EXCLUDED_SETTINGS = new Set(['vault']);
+/**
+ * Settings never put in a backup: the vault's own key material, and the Relay
+ * sign-in (a credential for another server; after a restore the user signs
+ * in to Relay again).
+ */
+const EXCLUDED_SETTINGS = new Set(['vault', 'relay.connection']);
+/** The mailbox directory: maps mailbox address ↔ mailLinks.accountRef. Merged on restore, never skipped. */
+const MAIL_ACCOUNTS = 'mail.accounts';
+type MailAccountEntry = { ref: string; email: string };
 export const BACKUP_STORES = ALL_STORES.filter((s) => !EXCLUDED_STORES.has(s));
 
 const EnvelopeSchema = z.object({
@@ -64,6 +72,7 @@ const PlainRowSchema = z.looseObject({
   key: z.string().optional(),
   data: z.unknown().optional(),
   blob: z.string().optional(),
+  sealedData: z.unknown().optional(),
 });
 type PlainRow = z.infer<typeof PlainRowSchema>;
 
@@ -108,12 +117,28 @@ async function exportRow(key: CryptoKey, store: string, row: Record<string, unkn
   return plain;
 }
 
+/**
+ * Settings are plain `{ key, value }`, except values stored as `{ sealed }`
+ * (sealed with AAD `arges:settings:<key>`). Those are opened for the backup
+ * and marked `sealedData`, so a restore can seal them with the new vault key.
+ */
+async function exportSetting(key: CryptoKey, row: Record<string, unknown>): Promise<PlainRow> {
+  const k = String(row.key);
+  const box = (row.value as { sealed?: SealedBox } | null | undefined)?.sealed;
+  if (box && typeof row.value === 'object' && Object.keys(row.value as object).length === 1) {
+    return { key: k, sealedData: await unseal(key, 'settings', k, box) };
+  }
+  return { key: k, data: row.value };
+}
+
 async function importRow(key: CryptoKey, store: string, plain: PlainRow): Promise<Record<string, unknown>> {
   const { data, blob, ...rest } = plain;
   const row: Record<string, unknown> = { ...rest };
   if (store === 'settings') {
-    if (data !== undefined) row.value = data;
-    return row;
+    const { sealedData, ...r } = row;
+    if (sealedData !== undefined) r.value = { sealed: await seal(key, 'settings', String(r.key), sealedData) };
+    else if (data !== undefined) r.value = data;
+    return r;
   }
   const id = String(rest.id);
   if (data !== undefined) row.sealed = await seal(key, store, id, data);
@@ -129,7 +154,7 @@ export async function collectPayload(db: ArgesDb, vault: Vault): Promise<BackupP
     let rows = (await db.table(store).toArray()) as Record<string, unknown>[];
     if (store === 'settings') {
       rows = rows.filter((r) => !EXCLUDED_SETTINGS.has(String(r.key)));
-      stores[store] = rows.map((r) => ({ key: String(r.key), data: r.value }));
+      stores[store] = await Promise.all(rows.map((r) => exportSetting(key, r)));
     } else {
       stores[store] = await Promise.all(rows.map((r) => exportRow(key, store, r)));
     }
@@ -257,7 +282,7 @@ export async function previewRestore(payload: BackupPayload, opts: { db?: ArgesD
       const existing = (await db.table(store).get(pk(store, row))) as Record<string, unknown> | undefined;
       if (!existing) p.added++;
       else {
-        const mine = store === 'settings' ? { key: existing.key, data: existing.value } : await exportRow(key, store, existing);
+        const mine = store === 'settings' ? await exportSetting(key, existing) : await exportRow(key, store, existing);
         if (stableStringify(mine) === stableStringify(row)) p.identical++;
         else p.conflicts++;
       }
@@ -280,6 +305,7 @@ export async function applyRestore(
   const db = opts.db ?? getDb();
   const vault = opts.vault ?? getVault();
   const key = await vault.getKey();
+  payload = await mergeMailDirectory(payload, db, key);
   // Encrypt before the transaction: IndexedDB transactions auto-commit when
   // they wait on non-IndexedDB promises such as Web Crypto.
   const prepared: Record<string, Record<string, unknown>[]> = {};
@@ -296,9 +322,19 @@ export async function applyRestore(
       const table = db.table(store);
       for (const row of rows) {
         const id = String(store === 'settings' ? row.key : row.id);
-        if (onConflict === 'skip' && (await table.get(id))) {
+        // The mailbox directory was merged above, so it is always written.
+        const always = store === 'settings' && id === MAIL_ACCOUNTS;
+        if (!always && onConflict === 'skip' && (await table.get(id))) {
           skipped++;
           continue;
+        }
+        // One copy per mailbox + message: an email already saved here under another id is kept as it is.
+        if (store === 'mailLinks') {
+          const same = (await table.where('[accountRef+messageRef]').equals([row.accountRef as string, row.messageRef as string]).first()) as { id: string } | undefined;
+          if (same && same.id !== id) {
+            skipped++;
+            continue;
+          }
         }
         await table.put(row);
         written++;
@@ -307,6 +343,49 @@ export async function applyRestore(
   });
   await logActivity(db, 'backup', 'restore', '');
   return { written, skipped };
+}
+
+/**
+ * Mailbox references are random per install. Before restoring, merge the
+ * backup's mailbox directory into this one: a mailbox known here keeps its
+ * local reference and the backup's emails are moved onto it; new mailboxes
+ * keep their reference from the backup. Without this, a restored email could
+ * be stored twice or lose its mailbox.
+ */
+async function mergeMailDirectory(payload: BackupPayload, db: ArgesDb, key: CryptoKey): Promise<BackupPayload> {
+  const settings = payload.stores.settings ?? [];
+  const incoming = settings.find((r) => r.key === MAIL_ACCOUNTS);
+  const theirs = (incoming?.sealedData as MailAccountEntry[] | undefined) ?? [];
+  if (!theirs.length) return payload;
+  const row = await db.settings.get(MAIL_ACCOUNTS);
+  const box = (row?.value as { sealed?: SealedBox } | undefined)?.sealed;
+  const mine = box ? await unseal<MailAccountEntry[]>(key, 'settings', MAIL_ACCOUNTS, box) : [];
+  const byEmail = new Map(mine.map((a) => [a.email, a.ref]));
+  const usedRefs = new Set(mine.map((a) => a.ref));
+  const remap = new Map<string, string>();
+  const merged = [...mine];
+  for (const a of theirs) {
+    const local = byEmail.get(a.email);
+    if (local) {
+      if (local !== a.ref) remap.set(a.ref, local);
+    } else {
+      // A reference already used here for another mailbox (practically never) gets a fresh one.
+      const ref = usedRefs.has(a.ref) ? `acc_${[...randomBytes(8)].map((b) => b.toString(16).padStart(2, '0')).join('')}` : a.ref;
+      if (ref !== a.ref) remap.set(a.ref, ref);
+      merged.push({ ref, email: a.email });
+      byEmail.set(a.email, ref);
+      usedRefs.add(ref);
+    }
+  }
+  const mail = (payload.stores.mailLinks ?? []).map((r) => (remap.has(String(r.accountRef)) ? { ...r, accountRef: remap.get(String(r.accountRef)) } : r));
+  return {
+    ...payload,
+    stores: {
+      ...payload.stores,
+      settings: settings.map((r) => (r.key === MAIL_ACCOUNTS ? { key: MAIL_ACCOUNTS, sealedData: merged } : r)),
+      ...(payload.stores.mailLinks ? { mailLinks: mail } : {}),
+    },
+  };
 }
 
 function appVersion(): string {

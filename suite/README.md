@@ -5,9 +5,101 @@ recruitment agencies, sharing one encrypted local database and one client list.
 Local-first: no hosted database, paid AI or OCR service is needed. The full
 product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
-> Status: **Phase 4**. Clients, cases, tasks, SheetFlow import and form fill,
-> SmartCopy, DocMatch, DocReady, local passport OCR, DeskFlow and ReplyFlow are
-> usable. The other tools show which phase delivers them.
+> Status: **0.9.0 release candidate (Phase 7)**. All nine tools are usable:
+> clients, cases, tasks, Relay, SheetFlow, SmartCopy, DocMatch, DocReady with
+> local passport OCR, DeskFlow, ReplyFlow, ProcessBook and PortalWatch. The
+> remaining step is a pilot at one agency ([docs/pilot.md](docs/pilot.md)).
+> Install: [docs/release/README.md](docs/release/README.md). Privacy:
+> [docs/privacy/README.md](docs/privacy/README.md). Limits:
+> [docs/limitations.md](docs/limitations.md).
+
+## What Phase 7 adds
+
+* **Accessibility pass**: every workspace page, dialog, the popup and every
+  side panel tab are checked with axe-core against WCAG 2.1 A and AA, in light
+  and dark themes (`tests/e2e/a11y.mjs`). Secondary text was darkened to meet
+  AA contrast, links inside text are underlined, and the skip link now works
+  with the workspace's hash routing. Keyboard: skip link first, visible focus,
+  every control on the overview reachable with Tab.
+* **Permission audit**: `tests/unit/permission-audit.test.ts` fails if the
+  committed release build asks for anything not documented in
+  `docs/permissions`, gets install-time host access, declares content scripts,
+  exposes files to web pages, or loads code from the network.
+* **Restore test**: a vault using every tool is backed up, restored into a new
+  vault with a different passphrase, and every tool reads its data back
+  (`tests/integration/restore-all.test.ts`). This found and fixed a bug: saved
+  emails lost their mailbox directory after such a restore. The Relay sign-in
+  is now left out of backups.
+* **Documentation**: privacy page and draft store disclosure, known
+  limitations, pilot and acceptance plan, release checklist and notes. CI
+  uploads a release ZIP of `ready-to-load/`.
+* **Not done by this release**: the agency pilot and acceptance. Those need
+  people at an agency; the plan is in [docs/pilot.md](docs/pilot.md).
+
+## What Phase 6 adds
+
+* **Relay (/relay)**: agency email next to the client list, in three ways.
+  1. **Save from Gmail** (free, no server): open an email in Gmail, open the
+     ARGES side panel and click **Save email**. ARGES reads the open
+     conversation in that tab only, shows the mailbox and messages, and saves
+     the ones you tick. By default only sender, subject, date and a link are
+     kept; tick **Keep the message text** to keep the text too (encrypted).
+     No password, cookie or session token is ever read.
+  2. **Add email by hand**: mailbox, sender, subject, date, optional Gmail link
+     and text, for mail that is not in Gmail.
+  3. **Connect Relay** (optional): if the agency runs the Relay server in this
+     repository (`server/`), enter its address and password once. The password
+     goes to that server only and is not saved; ARGES keeps the sign-in it gets
+     back, encrypted, asks Chrome for access to that one server, and pulls
+     message details page by page from where it left off. Full text is loaded
+     only when you press **Show full text**, and kept only if you choose to.
+     **Disconnect** forgets the sign-in, gives back the server access and
+     removes Relay emails not linked to a client. If the server refuses the
+     sign-in (for example its password changed), counts are hidden and ARGES
+     asks you to sign in again.
+* **Client matching is a suggestion**: an email is matched to a client only by
+  explicit evidence (the client's email as sender, recipient or mailbox, or the
+  client ID or a case reference written in the subject or text). One clear
+  match shows as "Suggested"; more than one shows "2 possible" and you must
+  choose. Nothing is linked until you click **Link to client** (or confirm
+  **Review and link all**, which lists every single-match email first and
+  never includes ambiguous ones).
+* **One copy per message**: an email is identified by its mailbox and Gmail
+  message id, so saving it again (from Gmail or through Relay) updates it and
+  never duplicates it. **Open in Gmail** names the mailbox in the link
+  (`authuser=`), so an email from mailbox A opens mailbox A (or asks you to
+  sign in to it), never whichever account is first in Chrome.
+* Linked emails show on the client's **Communications** tab, with **Create
+  task** and **Draft reply** (opens ReplyFlow with the client and case
+  selected). Unlinked emails are removed after a period you choose (7, 30, 90
+  or 365 days). The overview shows the Relay unread count only while Relay is
+  connected and synced, never a false zero.
+
+## What Phase 5 adds
+
+* **PortalWatch (side panel → Watch, and /portalwatch)**: open a client's
+  portal page, press **Pick the status area** and click the status text. ARGES
+  previews the text it will compare (times and dates ignored by default) and
+  saves a rule for that client and case. While that page is open in a tab and
+  ARGES is unlocked, it reads the area at the chosen interval (15 minutes by
+  default, never more than once a minute per site, less often after failures).
+  A real change creates one alert (toolbar badge, and a Chrome notification if
+  you allowed it) with before/after text and a suggested case status, which is
+  applied only if you click it. "Login required", "Area not found", "Page not
+  open", "Stale" and "Paused" are shown as such and never counted as a change.
+  ARGES never opens, reloads, logs in to or submits a page, and nothing is
+  checked while Chrome is closed: it is not a 24/7 service.
+* **ProcessBook (side panel → Record, and /processbook)**: record a guide on
+  one tab. Pages you open, buttons and links you click and which fields you
+  fill in become steps ("Fill in “Email”"); typed values are never recorded and
+  password, one-time-code, card and hidden fields are skipped entirely. Pause
+  stops recording. **Add screenshot** (after a one-time warning) opens a
+  redaction editor with form fields already blacked out; drag to black out
+  more. Only the redacted copy is kept, and Cancel keeps nothing. In
+  ProcessBook, edit, reorder and annotate steps, add redacted images,
+  duplicate, make a new version, preview, and export a ZIP (JSON for import,
+  Markdown, a self-contained HTML page you can print to PDF, and images) or
+  Markdown alone. Imports are validated and links re-cleaned.
 
 ## What Phase 4 adds
 
@@ -198,6 +290,33 @@ changed version for drift). Unit: `tests/unit/fill.test.ts`,
 real Chromium: `tests/e2e/fill.mjs` (scan, fill, no submit, page reload blocks
 fill, teach and reuse for another client, drift, Check with manual resolution).
 
+Phase 7 gate: **restore test** (`tests/integration/restore-all.test.ts`),
+**permission audit** (`tests/unit/permission-audit.test.ts`), **accessibility**
+(`tests/e2e/a11y.mjs`), no known vulnerabilities (`npm audit`). Agency
+acceptance is the pilot in [docs/pilot.md](docs/pilot.md).
+
+Phase 6 exit gate: **authorization** (`tests/integration/relay.test.ts`:
+wrong password stores nothing, the token is sealed and the password never
+stored, a refused token flips to "sign in again" with no counts),
+**account isolation** (same message id in two mailboxes stays two items,
+each opening its own mailbox; mailbox addresses sealed; matching never picks
+between two clients, `tests/unit/relay.test.ts`) and **disconnect** (token
+forgotten, unlinked Relay mail removed, linked mail kept, no further calls).
+Also: cursor paging without duplicates, reimport without duplicates, text only
+on request, retention. Real Chromium: `tests/e2e/flow6.mjs` against a local
+server with Relay's API (`tests/fixtures/fake-relay.mjs`).
+
+Phase 5 exit gate: **consent/redaction** (`tests/unit/processbook.test.ts`:
+no values and no password/OTP/card fields in steps, escaped exports;
+`tests/integration/processbook.test.ts`: sealed guides and images, PNG/JPEG
+only, export → import round trip), **pause, stale status and throttling**
+(`tests/unit/portalwatch.test.ts`, `tests/integration/portalwatch.test.ts`:
+one alert per change, timestamps ignored, login/missing area never a change,
+paused rules never read, per-site gap, backoff, stale). Real Chromium:
+`tests/e2e/flow5.mjs` (pick area, change → one alert → proposed status, login
+and redesign pages, pause; record with pause, screenshot cancel, redacted
+pixels verified in the exported image, import round trip).
+
 Phase 4 exit gate: **restore** (`tests/unit/deskflow.test.ts`: correct
 group, unrelated tabs untouched, closed or dragged-out tabs reopened without
 duplicates, link cleaning; `tests/integration/deskflow-replyflow.test.ts`:
@@ -228,11 +347,14 @@ entrypoints/   background.ts, app/ (workspace), popup/, sidepanel/,
 src/           components, layouts, routes, state, schemas, repositories,
                security (crypto, vault), backup, messaging, fixtures, modules
 tests/         unit, integration, e2e
-docs/          specification, permissions, privacy, backup, release
+docs/          specification, permissions, privacy, backup, release,
+               relay-api, limitations, pilot
 ```
 
 ## Relationship to relaybot.
 
 The `extension/` and `server/` folders at the repository root are relaybot., the
-existing email inbox. It is unchanged. The suite's Relay module (Phase 6) will
-connect to it as an optional integration.
+existing email inbox. It is unchanged. The suite's Relay module connects to its
+server as an optional integration, using the API described in
+[docs/relay-api.md](docs/relay-api.md). Its hosting costs are separate from
+the suite and not covered by the zero-cost promise.
