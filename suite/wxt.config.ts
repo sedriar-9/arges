@@ -32,7 +32,12 @@ export default defineConfig({
     // activeTab + scripting: reach the current tab only after the user clicks
     // the ARGES button or shortcut on it. Permanent access is optional and
     // requested per site (never <all_urls> up front).
-    permissions: ['storage', 'sidePanel', 'alarms', 'activeTab', 'scripting'],
+    // tabGroups: DeskFlow restores a client's links as one tab group.
+    permissions: ['storage', 'sidePanel', 'alarms', 'activeTab', 'scripting', 'tabGroups', ...(mode === 'e2e' ? ['tabs'] : [])],
+    // tabs (read other tabs' addresses) is asked for only when the user
+    // chooses DeskFlow → Save open tabs. The e2e build has it up front because
+    // tests cannot click Chrome's permission prompt.
+    optional_permissions: ['tabs'],
     optional_host_permissions: ['https://*/*', 'http://*/*'],
     // The e2e test build is allowed on the local fixture server only.
     ...(mode === 'e2e' ? { host_permissions: ['http://127.0.0.1/*'] } : {}),

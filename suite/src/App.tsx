@@ -10,6 +10,8 @@ import { SheetFlow } from './routes/SheetFlow';
 import { SmartCopy } from './routes/SmartCopy';
 import { DocMatch } from './routes/DocMatch';
 import { DocReady } from './routes/DocReady';
+import { DeskFlow } from './routes/DeskFlow';
+import { ReplyFlow } from './routes/ReplyFlow';
 import { ModulePage } from './routes/ModulePage';
 import { Overview, OverviewRail } from './routes/Overview';
 import { RouterProvider, match, usePath } from './routes/router';
@@ -28,6 +30,8 @@ function Routes() {
   if (path === '/sheetflow') return <AppShell><SheetFlow /></AppShell>;
   if (path === '/documents') return <AppShell><DocReady /></AppShell>;
   if (path === '/docmatch') return <AppShell><DocMatch /></AppShell>;
+  if (path === '/deskflow') return <AppShell><DeskFlow /></AppShell>;
+  if (path === '/replyflow') return <AppShell><ReplyFlow /></AppShell>;
   if (path === '/smartcopy') return <AppShell><SmartCopy /></AppShell>;
   if (path === '/tasks') return <AppShell><Tasks /></AppShell>;
   if (path === '/settings') return <AppShell><Settings /></AppShell>;

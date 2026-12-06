@@ -4,7 +4,7 @@ ARGES asks for the fewest Chrome permissions each phase needs. Permissions are
 added in the phase that uses them, and host access is always *optional*: the
 user grants it per site, at the moment it is needed.
 
-## Current (Phase 3)
+## Current (Phase 4)
 
 | Permission | Why |
 |---|---|
@@ -13,6 +13,8 @@ user grants it per site, at the moment it is needed.
 | `alarms` | A once-a-minute check that locks the vault after the idle timeout. |
 | `activeTab` | Chrome gives ARGES temporary access to the tab the user is on only after they click the ARGES toolbar button or press its shortcut (Alt+Shift+A) there. Access ends when the tab navigates away. |
 | `scripting` | Injects the form scanner into that one tab when the user presses **Scan** in the side panel. Nothing is injected into any page otherwise; there is no declared content script. |
+| `tabGroups` | DeskFlow reopens a client's saved links as one named tab group. It only creates and names groups; it never closes, moves or reloads other tabs. No install warning. |
+| optional `tabs` | Never granted at install. Asked for only when the user chooses DeskFlow → **Save open tabs**, so ARGES can list the addresses and titles of open tabs for the user to pick from. Chrome shows it as "Read your browsing history". Without it, links can still be added by address and restored. Remove it at any time in Chrome's extension details. |
 | optional host permissions `https://*/*`, `http://*/*` | Never granted at install. The side panel offers **Always allow ARGES on this site**, which asks Chrome for that one origin (e.g. `https://apply.example.edu/*`). Allowed sites are listed, and can be removed, under SheetFlow → Form templates. |
 
 Phase 3 (DocReady and OCR) adds **no permissions**. It changes one thing in the
@@ -24,7 +26,13 @@ of JavaScript or any remote script. The OCR worker, engine and language data
 Nothing is fetched from a CDN, and documents never leave the device. Exports
 are ordinary browser downloads, so `downloads` is not requested.
 
-Not requested: `<all_urls>` at install, `tabs`, `notifications`, `tabGroups`,
+Phase 4 (ReplyFlow) adds nothing new for message drafts: **Insert draft**
+reaches the Gmail or WhatsApp Web tab the same way Fill does (activeTab after
+the toolbar button, or a site the user allowed), runs one function that puts
+the reviewed text into the open compose box, and returns. It never presses
+Enter, clicks Send or reads the conversation.
+
+Not requested: `<all_urls>` at install, `tabs` at install, `notifications`,
 `downloads`, `nativeMessaging`. The workspace finds its own tab with
 `runtime.getContexts` (Chrome 116+), so it does not need `tabs`.
 
@@ -36,14 +44,13 @@ fields, never clicks buttons, never submits, and answers only messages from
 ARGES carrying the nonce set when it was injected.
 
 The e2e build (`npm run build:e2e`, used only by `tests/e2e/fill.mjs`) adds a
-host permission for `http://127.0.0.1/*` so tests can run without a permission
-prompt. It is never committed to `ready-to-load/`.
+host permission for `http://127.0.0.1/*` and the `tabs` permission so tests can
+run without a permission prompt. It is never committed to `ready-to-load/`.
 
 ## Planned
 
 | Phase | Permission | Use |
 |---|---|---|
-| 4 | `tabGroups` | DeskFlow restores a client's tabs as a group. |
 | 5 | `notifications`; optional host permissions | PortalWatch alerts on monitored pages the user approved. |
 | 5 | (none extra) `tabs.captureVisibleTab` under `activeTab` | ProcessBook screenshots, only on explicit user action. |
 | 6 | optional host permission for the Relay server | Relay connector, only if the user connects it. |
