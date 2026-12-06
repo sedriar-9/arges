@@ -5,9 +5,42 @@ recruitment agencies, sharing one encrypted local database and one client list.
 Local-first: no hosted database, paid AI or OCR service is needed. The full
 product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
-> Status: **Phase 3**. Clients, cases, tasks, SheetFlow import and form fill,
-> SmartCopy, DocMatch, DocReady and local passport OCR are usable. The other
-> tools show which phase delivers them.
+> Status: **Phase 4**. Clients, cases, tasks, SheetFlow import and form fill,
+> SmartCopy, DocMatch, DocReady, local passport OCR, DeskFlow and ReplyFlow are
+> usable. The other tools show which phase delivers them.
+
+## What Phase 4 adds
+
+* **DeskFlow (/deskflow)**: a workspace per client (and optionally per case)
+  holds an ordered list of links, each with a category (portal, institution,
+  mail, reference, other), plus notes and a status note. Add links by address,
+  or **Save open tabs** to pick from the tabs you have open (Chrome asks once
+  for permission to read tab addresses). Before a link is saved, sign-in
+  tokens, session ids, signatures and `user:password@` are removed and you are
+  told what was removed; keeping the full address is a per-link choice after
+  review. Only http and https links are accepted.
+* **Restore** opens the ticked links (all by default) in one Chrome tab group
+  named `<client ID> · <workspace>`. Restoring again reuses tabs still open and
+  only reopens the ones you closed. ARGES never closes, moves or reloads other
+  tabs, and restore brings back pages, not logins or form contents. Eight or
+  more links ask for confirmation first. **Archive** hides a workspace and
+  leaves the client untouched.
+* **ReplyFlow (/replyflow)**: six built-in templates (documents still needed,
+  payment reminder, application submitted, interview notice, offer received,
+  general follow-up) that you can edit, plus your own. Variables such as
+  `{{client.givenName}}`, `{{case.institution}}`, `{{case.deadline}}` and
+  `{{case.missingDocuments}}` come from an allowlist, and
+  `{{#if case.deadline}}…{{/if}}` shows a part only when there is a value.
+  Nothing else is allowed: unknown names are rejected when you save. Every save
+  is a new version; the last ten can be restored.
+* **Side panel → Reply**: choose a template and case, edit the draft, then
+  **Copy** or **Insert draft**. A value that is missing (for example no
+  deadline) stays as a visible `{{…}}` marker and blocks copy and insert until
+  you type it or delete it. Insert draft puts the text into an open Gmail or
+  WhatsApp Web compose box as plain text, above any signature, and fills an
+  empty Gmail subject. It never sends. On any other site, ARGES says so and
+  Copy still works. Switching client discards the draft. Message texts are not
+  stored; only the action (copy/insert, template id) goes into the activity log.
 
 ## What Phase 3 adds
 
@@ -164,6 +197,18 @@ changed version for drift). Unit: `tests/unit/fill.test.ts`,
 `tests/unit/docmatch.test.ts`; integration: `tests/integration/fill-checks.test.ts`;
 real Chromium: `tests/e2e/fill.mjs` (scan, fill, no submit, page reload blocks
 fill, teach and reuse for another client, drift, Check with manual resolution).
+
+Phase 4 exit gate: **restore** (`tests/unit/deskflow.test.ts`: correct
+group, unrelated tabs untouched, closed or dragged-out tabs reopened without
+duplicates, link cleaning; `tests/integration/deskflow-replyflow.test.ts`:
+sealed links without tokens, archive keeps the client, cascade delete) and
+**draft-only** (`tests/unit/replyflow.test.ts`: strict parser, missing
+deadline flagged, injected `{{…}}` and markup never evaluated). Real Chromium:
+`tests/e2e/flow4.mjs` (save tabs without session tokens, restore into the
+client's group beside an unrelated group, reopen a closed tab, archive; missing
+deadline blocks copy; insert into Gmail- and WhatsApp-like compose boxes with
+no send; client switch discards the draft; unsupported page falls back to
+copy).
 
 Phase 3 exit gate: **corrupt/large files** (`tests/unit/docready.test.ts`:
 type sniffing, size/page limits, encrypted/corrupt/empty PDFs, PDF operations

@@ -11,6 +11,7 @@ import { ClientPicker } from '../../src/components/ClientPicker';
 import { CopyPanel } from '../../src/components/CopyPanel';
 import { FillPanel } from '../../src/components/FillPanel';
 import { CheckPanel } from '../../src/components/CheckPanel';
+import { ReplyComposer } from '../../src/components/ReplyComposer';
 
 const TABS = [
   { id: 'fill', label: 'Fill', module: 'sheetflow', phase: 2 },
@@ -20,7 +21,7 @@ const TABS = [
   { id: 'reply', label: 'Reply', module: 'replyflow', phase: 4 },
 ] as const;
 
-/** Side panel (§2.2): Fill, Copy and Check work now; Watch and Reply arrive in later phases. */
+/** Side panel (§2.2): Fill, Copy, Check and Reply work now; Watch arrives in Phase 5. */
 export function SidePanel() {
   useTheme();
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('fill');
@@ -67,6 +68,8 @@ export function SidePanel() {
               <FillPanel key={sel.clientId ?? 'none'} clientId={sel.clientId} />
             ) : tab === 'check' ? (
               <CheckPanel key={sel.clientId ?? 'none'} clientId={sel.clientId} />
+            ) : tab === 'reply' ? (
+              <ReplyComposer key={sel.clientId ?? 'none'} clientId={sel.clientId} initialCaseId={sel.caseId} compact />
             ) : (
               <EmptyState icon={mod.icon} title={`${active.label} arrives in Phase ${active.phase}`}>
                 {mod.purpose}

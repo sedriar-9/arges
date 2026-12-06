@@ -231,7 +231,7 @@ export function SelectField({
       <label htmlFor={id} className="text-body font-medium">
         {label}
       </label>
-      <select id={id} {...rest} className="min-h-10 rounded-control border border-line bg-surface px-3 text-body text-ink">
+      <select id={id} {...rest} className="min-h-10 w-full min-w-0 rounded-control border border-line bg-surface px-3 text-body text-ink">
         {children}
       </select>
       {hint && <p className="text-meta text-muted">{hint}</p>}
@@ -239,7 +239,7 @@ export function SelectField({
   );
 }
 
-export function TextArea({ label, className, ...rest }: React.TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string }) {
+export function TextArea({ label, className, ...rest }: React.ComponentProps<'textarea'> & { label: string }) {
   const id = useId();
   return (
     <div className={cx('flex flex-col gap-1', className)}>
