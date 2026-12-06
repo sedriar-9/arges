@@ -74,7 +74,15 @@ export function AppShell({ children, rail }: { children: ReactNode; rail?: React
 
   return (
     <div className="flex h-screen flex-col">
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-control focus:bg-surface focus:p-2">
+      {/* The workspace routes with the URL hash, so the skip link moves focus itself instead of changing the hash. */}
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main')?.focus();
+        }}
+        className="sr-only focus:not-sr-only focus:absolute focus:z-50 focus:m-2 focus:rounded-control focus:bg-surface focus:p-2"
+      >
         Skip to content
       </a>
       <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b border-line bg-surface px-4">
@@ -121,7 +129,7 @@ export function AppShell({ children, rail }: { children: ReactNode; rail?: React
           </div>
         )}
 
-        <main id="main" className="min-w-0 flex-1 overflow-y-auto p-4 md:p-6 lg:p-8">
+        <main id="main" tabIndex={-1} className="min-w-0 flex-1 overflow-y-auto p-4 outline-none md:p-6 lg:p-8">
           <div className="mx-auto max-w-[1200px] min-w-0">{children}</div>
         </main>
 

@@ -18,7 +18,12 @@ File format (`*.arges.json`):
 
 The header holds no client data, not even record counts. The payload is a logical
 export (records decrypted, then encrypted as a whole with the backup key) plus a
-manifest of counts. Vault key metadata and transient job state are never included.
+manifest of counts. Vault key metadata, transient job state and the Relay
+sign-in (a credential for another server) are never included; after a restore,
+connect Relay again. Settings that are stored encrypted (such as the saved
+emails' mailbox directory) are opened for the backup and encrypted again with
+the new vault's key on restore. The mailbox directory is merged with the one
+already there, and an email already saved in this vault is never stored twice.
 
 **Restore**: choose the file, enter its passphrase. The checksum is verified first
 (damaged file vs wrong passphrase are reported separately); backups from a newer

@@ -5,9 +5,36 @@ recruitment agencies, sharing one encrypted local database and one client list.
 Local-first: no hosted database, paid AI or OCR service is needed. The full
 product specification is in [docs/SPECIFICATION.md](docs/SPECIFICATION.md).
 
-> Status: **Phase 6**. All nine tools are usable: clients, cases, tasks,
-> Relay, SheetFlow, SmartCopy, DocMatch, DocReady with local passport OCR,
-> DeskFlow, ReplyFlow, ProcessBook and PortalWatch.
+> Status: **0.9.0 release candidate (Phase 7)**. All nine tools are usable:
+> clients, cases, tasks, Relay, SheetFlow, SmartCopy, DocMatch, DocReady with
+> local passport OCR, DeskFlow, ReplyFlow, ProcessBook and PortalWatch. The
+> remaining step is a pilot at one agency ([docs/pilot.md](docs/pilot.md)).
+> Install: [docs/release/README.md](docs/release/README.md). Privacy:
+> [docs/privacy/README.md](docs/privacy/README.md). Limits:
+> [docs/limitations.md](docs/limitations.md).
+
+## What Phase 7 adds
+
+* **Accessibility pass**: every workspace page, dialog, the popup and every
+  side panel tab are checked with axe-core against WCAG 2.1 A and AA, in light
+  and dark themes (`tests/e2e/a11y.mjs`). Secondary text was darkened to meet
+  AA contrast, links inside text are underlined, and the skip link now works
+  with the workspace's hash routing. Keyboard: skip link first, visible focus,
+  every control on the overview reachable with Tab.
+* **Permission audit**: `tests/unit/permission-audit.test.ts` fails if the
+  committed release build asks for anything not documented in
+  `docs/permissions`, gets install-time host access, declares content scripts,
+  exposes files to web pages, or loads code from the network.
+* **Restore test**: a vault using every tool is backed up, restored into a new
+  vault with a different passphrase, and every tool reads its data back
+  (`tests/integration/restore-all.test.ts`). This found and fixed a bug: saved
+  emails lost their mailbox directory after such a restore. The Relay sign-in
+  is now left out of backups.
+* **Documentation**: privacy page and draft store disclosure, known
+  limitations, pilot and acceptance plan, release checklist and notes. CI
+  uploads a release ZIP of `ready-to-load/`.
+* **Not done by this release**: the agency pilot and acceptance. Those need
+  people at an agency; the plan is in [docs/pilot.md](docs/pilot.md).
 
 ## What Phase 6 adds
 
@@ -263,6 +290,11 @@ changed version for drift). Unit: `tests/unit/fill.test.ts`,
 real Chromium: `tests/e2e/fill.mjs` (scan, fill, no submit, page reload blocks
 fill, teach and reuse for another client, drift, Check with manual resolution).
 
+Phase 7 gate: **restore test** (`tests/integration/restore-all.test.ts`),
+**permission audit** (`tests/unit/permission-audit.test.ts`), **accessibility**
+(`tests/e2e/a11y.mjs`), no known vulnerabilities (`npm audit`). Agency
+acceptance is the pilot in [docs/pilot.md](docs/pilot.md).
+
 Phase 6 exit gate: **authorization** (`tests/integration/relay.test.ts`:
 wrong password stores nothing, the token is sealed and the password never
 stored, a refused token flips to "sign in again" with no counts),
@@ -315,7 +347,8 @@ entrypoints/   background.ts, app/ (workspace), popup/, sidepanel/,
 src/           components, layouts, routes, state, schemas, repositories,
                security (crypto, vault), backup, messaging, fixtures, modules
 tests/         unit, integration, e2e
-docs/          specification, permissions, privacy, backup, release
+docs/          specification, permissions, privacy, backup, release,
+               relay-api, limitations, pilot
 ```
 
 ## Relationship to relaybot.

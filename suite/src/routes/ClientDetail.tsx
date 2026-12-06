@@ -43,7 +43,7 @@ export function ClientDetail({ id }: { id: string }) {
   return (
     <>
       <p className="mb-2 text-meta">
-        <Link to="/clients" className="text-primary hover:underline">
+        <Link to="/clients" className="text-primary underline underline-offset-2">
           Clients
         </Link>{' '}
         / {client.externalId}

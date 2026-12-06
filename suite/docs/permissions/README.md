@@ -4,7 +4,7 @@ ARGES asks for the fewest Chrome permissions each phase needs. Permissions are
 added in the phase that uses them, and host access is always *optional*: the
 user grants it per site, at the moment it is needed.
 
-## Current (Phase 6)
+## Current (Phase 7, release candidate)
 
 | Permission | Why |
 |---|---|
