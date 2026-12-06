@@ -8,6 +8,7 @@ import { getRepos } from '../repositories/repos';
 import { useAsync } from '../state/useAsync';
 import { navigate } from './router';
 import { readSelection } from '../state/selection';
+import { inboxSummary } from '../modules/relay/connector';
 
 function StatCard({ label, value, icon: Icon, note }: { label: string; value: string; icon: React.ComponentType<{ className?: string }>; note?: string }) {
   return (
@@ -43,11 +44,18 @@ const ACTION_LABELS: Record<string, string> = {
   'sheetflow.import': 'Spreadsheet imported',
   'backup.export': 'Backup exported',
   'backup.restore': 'Backup restored',
+  'relay.import': 'Email saved',
+  'relay.link': 'Email linked to client',
+  'relay.unlink': 'Email unlinked',
+  'relay.delete': 'Email deleted',
+  'relay.connect': 'Relay connected',
+  'relay.disconnect': 'Relay disconnected',
 };
 
 export function Overview() {
   const counts = useAsync(() => getRepos().overviewCounts());
   const activity = useAsync(() => recentActivity(getDb(), 10));
+  const inbox = useAsync(() => inboxSummary());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -75,8 +83,13 @@ export function Overview() {
         <StatCard label="Active clients" value={c ? String(c.activeClients) : '–'} icon={Users} />
         <StatCard label="Open cases" value={c ? String(c.openCases) : '–'} icon={Briefcase} />
         <StatCard label="Tasks due today" value={c ? String(c.tasksDue) : '–'} icon={CalendarClock} note="Includes overdue" />
-        {/* Never show a misleading zero: Relay is not connected in this version. */}
-        <StatCard label="Relay inbox" value="Not connected" icon={Inbox} note="Email arrives in a later phase" />
+        {/* Never a misleading zero: the count shows only while Relay is connected and synced. */}
+        <StatCard
+          label="Relay inbox"
+          value={!inbox.data ? '–' : inbox.data.unread !== null ? `${inbox.data.unread} unread` : inbox.data.state === 'signed-out' ? 'Sign in again' : inbox.data.state === 'connected' ? 'Not synced yet' : 'Not connected'}
+          icon={Inbox}
+          note={inbox.data?.lastSyncAt ? `Synced ${formatDateTime(inbox.data.lastSyncAt)}` : inbox.data?.state === 'disconnected' ? 'Optional. Connect it on the Relay page' : undefined}
+        />
       </div>
 
       <Card className="mt-6 p-4">

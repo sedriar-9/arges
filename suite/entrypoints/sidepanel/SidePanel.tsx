@@ -1,4 +1,4 @@
-import { BookOpen, ExternalLink, Lock } from 'lucide-react';
+import { BookOpen, ExternalLink, Lock, Mail } from 'lucide-react';
 import { useState } from 'react';
 import { Logo } from '../../src/components/Logo';
 import { VaultGate, openWorkspace } from '../../src/components/VaultGate';
@@ -14,6 +14,7 @@ import { CheckPanel } from '../../src/components/CheckPanel';
 import { ReplyComposer } from '../../src/components/ReplyComposer';
 import { WatchPanel } from '../../src/components/WatchPanel';
 import { RecorderPanel } from '../../src/components/RecorderPanel';
+import { MailImportPanel } from '../../src/components/MailImportPanel';
 
 const TABS = [
   { id: 'fill', label: 'Fill', module: 'sheetflow', phase: 2 },
@@ -28,7 +29,7 @@ export function SidePanel() {
   useTheme();
   const [tab, setTab] = useState<(typeof TABS)[number]['id']>('fill');
   const [sel, setSel] = useSelection();
-  const [recording, setRecording] = useState(false);
+  const [mode, setMode] = useState<'tools' | 'record' | 'mail'>('tools');
   const active = TABS.find((t) => t.id === tab)!;
   const mod = MODULES.find((m) => m.id === active.module)!;
 
@@ -37,7 +38,10 @@ export function SidePanel() {
       <header className="flex items-center justify-between border-b border-line bg-surface px-3 py-2">
         <Logo />
         <div className="flex gap-1">
-          <button type="button" onClick={() => setRecording(true)} aria-pressed={recording} className="flex min-h-10 cursor-pointer items-center gap-1 rounded-control px-2 text-meta hover:bg-surface-2">
+          <button type="button" onClick={() => setMode('mail')} aria-pressed={mode === 'mail'} className="flex min-h-10 cursor-pointer items-center gap-1 rounded-control px-2 text-meta hover:bg-surface-2">
+            <Mail className="size-4" aria-hidden /> Save email
+          </button>
+          <button type="button" onClick={() => setMode('record')} aria-pressed={mode === 'record'} className="flex min-h-10 cursor-pointer items-center gap-1 rounded-control px-2 text-meta hover:bg-surface-2">
             <BookOpen className="size-4" aria-hidden /> Record
           </button>
           <button type="button" onClick={() => void openWorkspace()} className="flex min-h-10 cursor-pointer items-center gap-1 rounded-control px-2 text-meta hover:bg-surface-2">
@@ -49,9 +53,13 @@ export function SidePanel() {
         </div>
       </header>
       <VaultGate compact>
-        {recording ? (
+        {mode === 'record' ? (
           <div className="flex-1 p-3">
-            <RecorderPanel onClose={() => setRecording(false)} />
+            <RecorderPanel onClose={() => setMode('tools')} />
+          </div>
+        ) : mode === 'mail' ? (
+          <div className="flex-1 p-3">
+            <MailImportPanel clientId={sel.clientId} onClose={() => setMode('tools')} />
           </div>
         ) : (
         <div className="flex flex-1 flex-col">

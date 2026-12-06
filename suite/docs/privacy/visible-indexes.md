@@ -22,10 +22,14 @@ Keep this list in sync with `src/repositories/schema.ts` and `src/repositories/d
 | watchEvents | `id`, `ruleId`, `observedAt`, `acknowledgedAt` | Counting unreviewed changes for the toolbar badge. The before/after text and suggested status are sealed. Only the last 20 per rule are kept. |
 | sops | `id`, `version`, `updatedAt` | ProcessBook library order. Title, tags, owner, description and steps are sealed. Steps never contain typed values. |
 | sopImages | `id`, `sopId` | Redacted screenshots, sealed as one box each (AAD `arges:sopImages:<id>:blob`). Unredacted captures are never stored. |
+| mailLinks | `id`, `clientId`, `caseId` (empty until the user links it), `accountRef` (a random id for the mailbox, e.g. `acc_3f…`), `messageRef` (first 32 hex of SHA-256 of `gmail:<message id>`), `source` (gmail, relay, manual), `importedAt`, `linkState` (unlinked, linked) | Listing a client's email, one copy per mailbox + message (unique `[accountRef+messageRef]`), retention of unlinked mail and Relay disconnect, all without decrypting. Mailbox address, sender, recipients, subject, preview line, date, Gmail and Relay ids, read/handled ticks and any saved text are sealed. |
 | jobs | `kind`, `state`, `progress`, `updatedAt` | Progress of long OCR/PDF/import work. |
 
-Stores used in later phases (mailLinks) have their indexes defined in the schema; their plaintext
-fields will be documented here in the phase that starts writing them.
+Settings that hold Relay data are sealed inside their `value` (AAD
+`arges:settings:<key>`): `mail.accounts` (mailbox address ↔ `accountRef`) and
+`relay.connection` (server address, sign-in token, cursor, last sync and the
+mailbox list Relay reports). `relay.retentionDays` is a plain number. The Relay
+password is never stored.
 
 Outside IndexedDB, `chrome.storage.session` (memory only, cleared when Chrome
 closes) holds the selected client/case IDs, the unlocked vault key, and

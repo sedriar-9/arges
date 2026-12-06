@@ -11,7 +11,7 @@
     "compile": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "npm run package && wxt build --mode e2e && node tests/e2e/run.mjs && node tests/e2e/fill.mjs && node tests/e2e/docs.mjs && node tests/e2e/flow4.mjs && node tests/e2e/flow5.mjs",
+    "test:e2e": "npm run package && wxt build --mode e2e && node tests/e2e/run.mjs && node tests/e2e/fill.mjs && node tests/e2e/docs.mjs && node tests/e2e/flow4.mjs && node tests/e2e/flow5.mjs && node tests/e2e/flow6.mjs",
     "postinstall": "wxt prepare",
     "package": "wxt build && node scripts/copy-build.mjs",
     "build:e2e": "wxt build --mode e2e"

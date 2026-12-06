@@ -14,6 +14,7 @@ import { DeskFlow } from './routes/DeskFlow';
 import { ReplyFlow } from './routes/ReplyFlow';
 import { PortalWatch } from './routes/PortalWatch';
 import { ProcessBook } from './routes/ProcessBook';
+import { Relay } from './routes/Relay';
 import { ModulePage } from './routes/ModulePage';
 import { Overview, OverviewRail } from './routes/Overview';
 import { RouterProvider, match, usePath } from './routes/router';
@@ -35,6 +36,7 @@ function Routes() {
   if (path === '/deskflow') return <AppShell><DeskFlow /></AppShell>;
   if (path === '/processbook') return <AppShell><ProcessBook /></AppShell>;
   if (path === '/portalwatch') return <AppShell><PortalWatch /></AppShell>;
+  if (path === '/relay') return <AppShell><Relay /></AppShell>;
   if (path === '/replyflow') return <AppShell><ReplyFlow /></AppShell>;
   if (path === '/smartcopy') return <AppShell><SmartCopy /></AppShell>;
   if (path === '/tasks') return <AppShell><Tasks /></AppShell>;
