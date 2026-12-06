@@ -208,7 +208,12 @@ try {
   await panel.getByLabel('Template').selectOption({ label: 'Documents still needed' });
   await panel.getByLabel('Message').waitFor();
   check((await panel.getByLabel('Case').locator('option:checked').textContent()).startsWith('Northbridge'), 'the open case with the nearest deadline is chosen by default');
-  const body = await panel.getByLabel('Message').inputValue();
+  // The case's checklist loads after the template; wait for the message to settle.
+  let body = '';
+  for (let i = 0; i < 50 && !body.includes('- English test result'); i++) {
+    body = await panel.getByLabel('Message').inputValue();
+    if (!body.includes('- English test result')) await panel.waitForTimeout(200);
+  }
   check(body.includes('- English test result') && body.includes('- Statement of purpose') && !body.includes('Passport copy'), 'missing documents listed from the case checklist');
   await panel.getByRole('button', { name: 'Insert draft' }).click();
   await panel.getByText(/Draft inserted in Gmail/).waitFor();
